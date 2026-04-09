@@ -1,0 +1,19 @@
+digraph overview {
+    subgraph cluster_server {
+        label = "server (card issuer)";
+	RCPS [label = "RCP Server"];
+        RCPM [label = "RCP Module"];
+	CKP [label = "CardKeyProvider"];
+    }
+
+    subgraph cluster_field {
+        label = "field (card holder)";
+        ICC [label = "UICC/eUICC"];
+        RCPC [label = "RCP Client"];
+    }
+
+    RCPC -> ICC [label="PC/SC, APDU"];
+    RCPC -> RCPS [label="WS, JSON"];
+    RCPS -> CKP [label="pgSQL or CSV"];
+    RCPS -> RCPM [label="WS, JSON", headlabel="n", taillabel="1", dir=both];
+}
