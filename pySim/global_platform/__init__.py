@@ -535,6 +535,14 @@ class GpRegistryRelatedData(BER_TLV_IE, tag=0xe3, nested=[ApplicationAID, LifeCy
                                                           ExecutableModuleAID, AssociatedSecurityDomainAID]):
     pass
 
+# Section 11.5.2.3.2 Table 11-43
+InstallForInstallCD = Struct('load_file_aid'/Prefixed(Int8ub, GreedyBytes),
+                             'module_aid'/Prefixed(Int8ub, GreedyBytes),
+                             'application_aid'/Prefixed(Int8ub, GreedyBytes),
+                             'privileges'/Prefixed(Int8ub, Privileges._construct),
+                             'install_parameters'/Prefixed(Int8ub, GreedyBytes),
+                             'install_token'/Prefixed(Int8ub, GreedyBytes))
+
 # GP CS v2.3.1 Table 11-36/11-37 possible data objects requested/returned from GET STATUS for each registry entry.
 # Applications and Executable Load Files have _different_ sets, so a tag list requesting them has
 # to match the subset because 11.4.2.3 warns that asking for a data object an entry does not have
@@ -1049,12 +1057,6 @@ class ADF_SD(CardADF):
         @cmd2.with_argparser(inst_inst_parser)
         def do_install_for_install(self, opts):
             """Perform GlobalPlatform INSTALL [for install] command in order to install an application."""
-            InstallForInstallCD = Struct('load_file_aid'/Prefixed(Int8ub, GreedyBytes),
-                                         'module_aid'/Prefixed(Int8ub, GreedyBytes),
-                                         'application_aid'/Prefixed(Int8ub, GreedyBytes),
-                                         'privileges'/Prefixed(Int8ub, Privileges._construct),
-                                         'install_parameters'/Prefixed(Int8ub, GreedyBytes),
-                                         'install_token'/Prefixed(Int8ub, GreedyBytes))
             p1 = 0x04
             if opts.make_selectable:
                 p1 |= 0x08
