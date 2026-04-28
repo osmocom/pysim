@@ -301,7 +301,9 @@ class ConfigurableParameter(abc.ABC, metaclass=ClassVarMeta):
            May be overridden by subclasses.
            This default implementation returns the maximum allowed value length -- a good fit for most subclasses.
            '''
-        return cls.get_len_range()[1] or 16
+        l = cls.get_len_range()[1] or 16
+        l = min(10*80, l)
+        return l
 
     @classmethod
     def is_super_of(cls, other_class):
@@ -1284,12 +1286,15 @@ class SuciCalcInfoParameter(ConfigurableParameter):
     name = '5G-SUCI-CalcInfo'
     default_source = param_source.ConstantSource
     allow_types = (str,)
-    max_len = 4096  # to indicate a large input field to UI renderers
     example_input = '{"prot_scheme_id_list": [], "hnet_pubkey_list": []}'
 
     PE_IN_UE = ("df-5gs", "ef-suci-calc-info")
     PE_IN_USIM = ("df-saip", "ef-suci-calc-info-usim")
     suci_calc_info_pe = None
+
+    @classmethod
+    def get_typical_input_len(cls):
+        return 800 # ~10 lines
 
     @classmethod
     def validate_val(cls, val):
