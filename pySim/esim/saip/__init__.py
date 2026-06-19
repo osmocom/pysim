@@ -904,6 +904,15 @@ class ProfileElementGFM(ProfileElement):
 
         return '/'.join('%04X' % x for x in path_ints)
 
+    @staticmethod
+    def path_str2(*path_elements: List[int|str|bytes|bytearray]) -> str:
+        """like path_str(), just accepting *args instead of a single list arg.
+        Identical calls:
+        path_str([base_fid] + other_elements + [final_fid])
+        path_str2(base_fid, *other_elements, final_fid)
+        """
+        return ProfileElementGFM.path_str(path_elements)
+
     def __init__(self, decoded = None, mandated: bool = True, **kwargs):
         super().__init__(decoded, mandated, **kwargs)
         # indexed by PE-Name
