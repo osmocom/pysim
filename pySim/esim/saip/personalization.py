@@ -27,14 +27,21 @@ from osmocom.tlv import camel_to_snake, bertlv_to_str
 from osmocom.utils import hexstr, rpad, h2b, b2h, is_hex
 from osmocom.construct import PlmnAdapter, Bytes
 from pySim.utils import enc_iccid, dec_iccid, enc_imsi, dec_imsi, sanitize_iccid
-from pySim.ts_31_102 import EF_AD, EF_UST, EF_Routing_Indicator, EF_SUCI_Calc_Info
+from pySim.ts_31_102 import EF_AD, EF_UST, EF_Routing_Indicator, EF_SUCI_Calc_Info, DF_USIM_5GS
 from pySim.ts_31_102 import EF_EHPLMNPI, EF_PNN
 from pySim.ts_51_011 import EF_SMSP
 from pySim.esim.saip import param_source
-from pySim.esim.saip import ProfileElement, ProfileElementSD, ProfileElementSequence
+from pySim.esim.saip import ProfileElement, ProfileElementSD, ProfileElementSequence, ProfileElementGFM
 from pySim.esim.saip import ProfileElementHeader
 from pySim.esim.saip import SecurityDomainKey, SecurityDomainKeyComponent
+from pySim.esim.saip import FsNodeMF
 from pySim.global_platform import KeyUsageQualifier, KeyType
+
+# optimization: instantiate class instance to get the fid only once.
+file_path_df_5gs = DF_USIM_5GS().fid
+fid_ri = EF_Routing_Indicator().fid
+fid_sucici = EF_SUCI_Calc_Info().fid
+fid_mf = FsNodeMF().fid
 
 def unrpad(s: hexstr, c='f') -> hexstr:
     return hexstr(s.rstrip(c))
@@ -1360,6 +1367,21 @@ class SuciCalcInfoParameter(ConfigurableParameter):
     def apply_val(cls, pes: ProfileElementSequence, val):
         cls._apply_suci(pes, val, *cls.suci_calc_info_pe)
 
+    @staticmethod
+    def normalize_sucici(sucici:dict):
+        """Normalize the CalcInfo dict so it can be json encoded:
+           convert bytes to hex strings."""
+        if not sucici:
+            sucici = {}
+
+        for hnet_pubkey in sucici.get('hnet_pubkey_list', ()):
+            val = hnet_pubkey['hnet_pubkey']
+            if isinstance(val, bytes):
+                val = b2h(val)
+                hnet_pubkey['hnet_pubkey'] = val
+
+        return sucici
+
     @classmethod
     def _get_suci(cls, pes: ProfileElementSequence, pe_type="df-5gs", pe_file="ef-suci-calc-info"):
         for pe in pes.get_pes_for_type(pe_type):
@@ -1369,15 +1391,8 @@ class SuciCalcInfoParameter(ConfigurableParameter):
             ef_sucici = EF_SUCI_Calc_Info()
             sucici = ef_sucici.decode_bin(f_sucici.body)
 
-            if not sucici:
-                sucici = {}
-
             # normalize to string (bytes cannot go into json)
-            for hnet_pubkey in sucici.get('hnet_pubkey_list', ()):
-                val = hnet_pubkey['hnet_pubkey']
-                if isinstance(val, bytes):
-                    val = b2h(val)
-                    hnet_pubkey['hnet_pubkey'] = val
+            sucici = cls.normalize_sucici(sucici)
 
             yield { cls.name: json.dumps(sucici) }
 
@@ -1394,6 +1409,126 @@ class SuciCalcInfoUsim(SuciCalcInfoParameter):
     """SUCI Calculation Information as in section 4.4.11.8 of 3GPP TS 31.102, readable only by USIM (DF-SAIP)"""
     name = '5G-SUCI-CalcInfo-USIM'
     suci_calc_info_pe = SuciCalcInfoParameter.PE_IN_USIM
+
+def get_gfm(pes: ProfileElementSequence):
+    """yield all ProfileElementGFM from a pes"""
+    for gfm in pes.get_pes_for_type('genericFileManagement'):
+        if isinstance(gfm, ProfileElementGFM):
+            yield gfm
+
+def gfm_find_ef(pes: ProfileElementSequence, *path_elements:bytes):
+    """return the GFM file object for the given file_path/ef_fid"""
+    ef_path = ProfileElementGFM.path_str(fid_mf, path_elements)
+    for gfm in get_gfm(pes):
+        ef = gfm.files.get(ef_path, None)
+        if ef is None:
+            continue
+        yield ef
+
+# genericFileManagement 5G params
+
+def pes_get_adf_fid(pes:ProfileElementSequence, naa_name="usim", adf_name="adf-usim"):
+    """The fileID for ADF can vary per profile. Find this profile's fileID."""
+    adf = pes.get_pe_for_type(naa_name)
+    return adf.decoded[adf_name][0][1]['fileID']
+
+def mk_adf_df_path(pes, naa:str, adf:str, file_path:bytes) -> bytes:
+    adf_file_id = pes_get_adf_fid(pes, naa, adf)
+    return b''.join((adf_file_id, file_path))
+
+def gfm_get_file_content(pes: ProfileElementSequence, naa:str, adf:str, *path_elements:bytes) -> bytes:
+    """return the content of an EF in genericFileManagement"""
+    adf_fid = pes_get_adf_fid(pes, naa, adf)
+    data = []
+    for ef in gfm_find_ef(pes, adf_fid, *path_elements):
+        data.append(ef.body)
+
+    return data
+
+def gfm_set_file_content(pes: ProfileElementSequence, file_content:bytes, naa:str, adf:str, *path_elements:[bytes]) -> int:
+    """replace the content of an already existing EF in genericFileManagement.
+    The idea is that a template contains an EF definition in a genericFileManagement PE, and we want to edit that EF."""
+    adf_fid = pes_get_adf_fid(pes, naa, adf)
+
+    # There could be any number of GFM PE each editing EF contents here or there.
+    # Try to gracefully handle most situations: set the full file content on the last EF we find in any GFM section.
+    last = None
+    for ef in gfm_find_ef(pes, adf_fid, *path_elements):
+        last = ef
+        break
+
+    if last:
+        ef.body = file_content
+        for gfm in get_gfm(pes):
+            gfm.files2pe()
+
+    return last
+
+class GfmSuciRi(SuciRi):
+    """SUCI Routing Indicator as in section 4.4.11.11 of 3GPP TS 31.102,
+       applied via General File Management. Intended for SAIP 2.1 profiles."""
+    name = 'GFM-5G-SUCI-RI'
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        ri = {
+            "routing_indicator": str(val),
+            "rfu": "ffff"
+        }
+        ef_ri = EF_Routing_Indicator()
+        found = gfm_set_file_content(pes,
+                                     ef_ri.encode_bin(ri),
+                                     'usim', 'adf-usim', file_path_df_5gs, fid_ri)
+        if not found:
+            raise ValueError(f"No target file found, Cannot apply {cls.name} = {ri}")
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        data = gfm_get_file_content(pes, 'usim', 'adf-usim', file_path_df_5gs, fid_ri)
+        if not data:
+            return
+
+        data = b''.join(data)
+        if not data:
+            return
+
+        ef_ri = EF_Routing_Indicator()
+        ri = ef_ri.decode_bin(data)
+        yield { cls.name: ri.get(cls.KEY_RI) }
+
+class GfmSuciCalcInfoUe(SuciCalcInfoUe):
+    """SUCI Calculation Information as in section 4.4.11.8 of 3GPP TS 31.102, readable by UE (DF-5GS),
+       applied via General File Management. Intended for SAIP 2.1 profiles."""
+    name = 'GFM-5G-SUCI-CalcInfo-UE'
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        if not isinstance(val, dict):
+            raise ValueError("val should be a dict, after 'val = SuciCalcInfoParameter.validate_val(val)'")
+
+        ef_sucici = EF_SUCI_Calc_Info()
+        body = ef_sucici.encode_bin(val)
+        found = gfm_set_file_content(pes,
+                                     body,
+                                     'usim', 'adf-usim', file_path_df_5gs, fid_sucici)
+        if not found:
+            raise ValueError(f"No target file found, Cannot apply {cls.name} = {val}")
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        data = gfm_get_file_content(pes, 'usim', 'adf-usim', file_path_df_5gs, fid_sucici)
+        if not data:
+            return
+
+        data = b''.join(data)
+        if not data:
+            return
+
+        ef_sucici = EF_SUCI_Calc_Info()
+        sucici = ef_sucici.decode_bin(data)
+        sucici = cls.normalize_sucici(sucici)
+        yield { cls.name: json.dumps(sucici) }
+
 
 class EuiccMandatoryServiceParam(EnumParam):
     """superclass for managing items of the ProfileHeader / eUICC-Mandatory-services ServicesList"""
