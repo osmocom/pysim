@@ -42,6 +42,7 @@ from pySim.esim.saip import templates
 from pySim.esim.saip import oid
 from pySim.global_platform import KeyType, KeyUsageQualifier
 from pySim.global_platform.uicc import UiccSdInstallParams
+from pprint import pprint as pp
 
 asn1 = compile_asn1_subdir('saip')
 
@@ -227,10 +228,12 @@ class File:
         if saip_version is not None and Version(saip_version) <= Version('2.0'):
             # A V2.0 eUICC may expect file size to be encoded on at least 2 bytes, as specified in
             # ETSI TS 102 222 [102 222], and may reject the encoding without the leading byte.
+            print("                                           BIG");
             return size.to_bytes(2, 'big')
         else:
             # > v2.0 case where it must be encoded on the minimum number of octets possible
             c = GreedyInteger()
+            print("                                           GREEDY");
             return c.build(size)
 
     @staticmethod
@@ -423,8 +426,8 @@ class File:
         else:
             if not self._template_derived:
                 # FIXME: this shouldn't happen? How can this be? But I see it in real profiles
-                #raise ValueError("%s: from_fileDescriptor without nested 'fileDescriptor'" % self)
-                pass
+                raise ValueError("%s: from_fileDescriptor without nested 'fileDescriptor'" % self)
+                #pass
 
         # proprietaryEFInfo applies to a working EF whether or not the Fcp repeats the
         # fileDescriptor its template already defines (TCA SAIP v3.4.1 section 8.3.3)
@@ -487,7 +490,9 @@ class File:
     def to_gfm(self, current_path) -> List[Tuple]:
         """Generate a list of filePath, createFCP, fillFileContent, fillFileOffset tuples into this instance."""
         ret = []
+        print(f"compare path={self.path} with cur={current_path}")
         if self.path != current_path:
+            print(f"cutted self path={self.path[1:]}")
             rel_path_bytes = self.path_to_gfm(self.path[1:])
             ret.append(('filePath', rel_path_bytes))
         ret.append(('createFCP', self.to_fileDescriptor()))
@@ -900,6 +905,7 @@ class FsProfileElement(ProfileElement):
 
     def files2pe(self):
         """Update the "decoded" member for each file with the contents of the "files" member."""
+        print(f"JOLLY A: {self.type}")
         if self.pe_sequence:
             target_version = self.pe_sequence.saip_version
             # Get SAIP specification for target version.
@@ -925,6 +931,8 @@ class FsProfileElement(ProfileElement):
         for k, f in self.files.items():
             self.decoded[k] = f.to_tuples()
         self._dirty = False
+        print("JOLLY: encoded:")
+        pp(self.decoded)
 
     def pe2files(self):
         """Update the "files" member with the contents of the "decoded" member."""
@@ -951,8 +959,10 @@ class FsProfileElement(ProfileElement):
         self.pe2files()
 
     def _pre_encode(self):
+        print(f"JOLLY X: {self.type}")
         target_version = self.pe_sequence.saip_version
         # If version is not yet set or if version does not match the target version:
+        print(f"JOLLY Y: {target_version} {self.decoded_saip_version}")
         if self._dirty or self.decoded_saip_version is None or self.decoded_saip_version != target_version:
             self.files2pe()
 
@@ -1057,9 +1067,11 @@ class ProfileElementGFM(ProfileElement):
         cmds = []
         current_path = None
         for path_str, file in self.files.items():
+            print(f"PATH_STR={path_str}")
             if not getattr(file, 'path', None):
                 parts = path_str.split('/')
                 file.path = [int(p, 16) for p in parts[:-1]]
+            print(f"file_path={file.path}")
             fmc = file.to_gfm(current_path)
             current_path = [0x3f00] if file.fid == 0x3f00 else file.path
             if fmc:
@@ -1968,9 +1980,12 @@ class ProfileElementHeader(ProfileElement):
         self._saip_version: Optional[str] = None
         if decoded:
             self._saip_version = '%u.%u' % (decoded['major-version'], decoded['minor-version'])
+            print("JOLLY: WIR HABEN EINE VER:", self._saip_version)
             latest_version = templates.SaipSpecVersion.latest_version_for(self._saip_version)
+            print("latest version:", latest_version)
             if latest_version is not None:
                 self._saip_version = latest_version
+            print("JOLLY: WIR HABEN EINE VER:", self._saip_version)
             return
         # provide some reasonable defaults
         self.decoded = {
@@ -2180,7 +2195,9 @@ class ProfileElementSequence:
                 ft = target_template.files_by_pename.get(f.pe_name) if target_template else None
                 if ft is None:
                     # Remove file from PE.
+                    print("PE      ", f.pe)
                     pe.files.pop(f.pe_name, None)
+                    print("PE      ", f.pe)
                     pe.decoded.pop(f.pe_name, None)
                     # Create GFM PE, if not already exists.
                     if gfm_pe is None:
@@ -2189,7 +2206,9 @@ class ProfileElementSequence:
                     # Set path and add file to GFM PE.
                     path = f.node.fid_path
                     f.path = path[:-1]
+                    print("PE      ", f.pe)
                     gfm_pe.files[gfm_pe.path_str(path)] = f
+                    print("PE      ", f.pe)
                     # Set defaults from template
                     if f.template:
                         # For LF and CY files the nb_rec must be set.
@@ -2568,12 +2587,19 @@ class ProfileElementSequence:
         TAG_AID = {'class': 1, 'constructed': False, 'tag': 15}
         TAG_LABEL = {'class': 1, 'constructed': False, 'tag': 16}
         tag, length, data, _ = bertlv_parse_one(rec)
+        print("tag=", tag)
         if tag != TAG_APP_TEMPLATE:
             return None, None
         tag, length, aid, rest = bertlv_parse_one(data)
+        print("tag=", tag)
+        print("length=", length)
+        print("aid=", aid)
         if tag != TAG_AID or not rest:
             return None, None
         tag, length, label, rest = bertlv_parse_one(rest)
+        print("tag=", tag)
+        print("length=", length)
+        print("label=", label)
         if tag != TAG_LABEL:
             return aid, None
         return aid, label
@@ -2592,6 +2618,7 @@ class ProfileElementSequence:
                 break
         if not aid:
             return
+        print("jolly", aid)
         # Get MF.
         mf = self.get_pe_for_type('mf')
         if not mf:
@@ -2604,6 +2631,8 @@ class ProfileElementSequence:
             ef_dir.nb_rec = 2
             ef_dir.body = b'\xff' * (ef_dir.rec_len * ef_dir.nb_rec)
         records = [ ef_dir.body[i : i + ef_dir.rec_len] for i in range(0, len(ef_dir.body), ef_dir.rec_len) ]
+        print("records=", records)
+        print("size=", ef_dir.file_size)
         # Search for existing and first empty record; Get existing labels.
         empty_idx = None
         existing_labels = []
@@ -2616,9 +2645,11 @@ class ProfileElementSequence:
             if existing_aid is None:
                 continue
             if existing_aid == aid:
+                print("jolly match!")
                 return
             if existing_label is not None:
                 existing_labels.append(existing_label)
+        print("jolly: no match! labels are:", existing_labels)
         # Create new record entry.
         data = b'\x4f' + bytes([len(aid)]) + aid
         base_name = None
@@ -2627,6 +2658,7 @@ class ProfileElementSequence:
                 base_name = naa.name.capitalize()
                 break
         if base_name:
+            print("Gefundener name:", base_name)
             nr = 1
             label = None
             while True:
@@ -2651,9 +2683,12 @@ class ProfileElementSequence:
             ef_dir.nb_rec += 1
         # Write to file and update pe.
         ef_dir.body = b''.join(records)
+        print("jolly: new body", ef_dir.body)
+        print("jolly: new size", ef_dir.file_size)
         mf.file2pe(mf.files['ef-dir'])
 
     def _remove_aids_from_ef_dir(self, aids: List[bytes]):
+        print("jolly: das sind unsere aids:", aids)
         # Get MF.
         mf = self.get_pe_for_type('mf')
         if not mf:
@@ -2669,9 +2704,12 @@ class ProfileElementSequence:
                 continue
             existing_aid, _ = self._parse_ef_dir(rec)
             if existing_aid in aids:
+                print("jolly: found", existing_aid)
                 records[idx] = b'\xff'*len(rec)
         # Store erased record.
         ef_dir.body = b''.join(records)
+        print("jolly: new body", ef_dir.body)
+        print("jolly: new size", ef_dir.file_size)
         mf.file2pe(mf.files['ef-dir'])
 
     @property
