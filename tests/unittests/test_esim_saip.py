@@ -226,6 +226,14 @@ class SaipTest(unittest.TestCase):
                 pes.to_der()
 
 class FileContentTest(unittest.TestCase):
+    def _assert_roundtrip(self, f: File, expected_tuples: List[Tuple]):
+        """Helper to verify both the encoded tuples and lossless decoding back to body."""
+        orig_body = f.body
+        tuples = f.file_content_to_tuples(optimize=True)
+        self.assertEqual(tuples, expected_tuples)
+        reconstructed = f.file_content_from_tuples([('fileDescriptor', {})] + tuples)
+        self.assertEqual(reconstructed, orig_body)
+
     def test_fill_file_offset_fits_uint16(self):
         # fillFileOffset is a UInt16 (SAIP 8.3.2): a longer gap takes several steps
         template = templates.FileTemplate(0x6f99, 'EF.TEST', 'TR', None, 70000, 5, None, None)
@@ -237,6 +245,137 @@ class FileContentTest(unittest.TestCase):
         offsets = [v for k, v in tuples if k == 'fillFileOffset']
         self.assertEqual(offsets, [0xffff, 66000 - 0xffff])
         self.assertEqual(f.file_content_from_tuples(tuples), bytes(body))
+
+    def test_compression_decompression(self):
+        # Test compression algorithm with out default value
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'LF', 2, 38, 5)
+        test_tuples = [
+            ('fileDescriptor', {}),
+            ('fillFileContent', b'12345678'), # overwrite default value with some pattern
+            ('fillFileOffset', 30),
+            ('fillFileContent', b'\xff' * 38), # overwrite record with 0xff
+        ]
+        expect_body = bytearray(b'12345678' + b'\xff' * (30 + 38))
+        expect_tuples = [
+            ('fillFileContent', b'12345678'), # overwrite default value with some pattern
+        ]
+        f = File('test', test_tuples, template)
+        self.assertEqual(f.body, expect_body)
+        self._assert_roundtrip(f, expect_tuples)
+
+    def test_compression_decompression_default(self):
+        # Test compression algorithm with default value
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'LF', 3, 38, 5, default_val = 'fdfeff...', repeat = True)
+        test_tuples = [
+            ('fileDescriptor', {}),
+            ('fillFileContent', b'12345678'), # overwrite default value with some pattern
+            ('fillFileOffset', 30 + 38),    # no not overwrite default value
+            ('fillFileContent', b'\xff' * 38), # overwrite record with 0xff
+        ]
+        expect_body = bytearray(b'12345678' + b'\xff' * 30 + b'\xfd\xfe' + b'\xff' * (36 + 38))
+        expect_tuples = [
+            ('fillFileContent', b'12345678'), # overwrite default value with some pattern
+            ('fillFileOffset', 30 + 38),    # no not overwrite default value
+            ('fillFileContent', b'\xff' * 2), # overwrite only part of the record with 0xff that differs
+        ]
+        f = File('test', test_tuples, template)
+        self.assertEqual(f.body, expect_body)
+        self._assert_roundtrip(f, expect_tuples)
+
+    def test_compression_full_match_and_no_match(self):
+        """Test 100% match (empty tuple list) and 0% match (single fillFileContent)."""
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'TR', None, 16, 5)
+        f = File('test', [('fileDescriptor', {})], template)
+        # 100% match with default 0xff -> empty tuples
+        f.body = b'\xff' * 16
+        self._assert_roundtrip(f, [])
+        # 0% match -> single fillFileContent without offset
+        f.body = b'\xee' * 16
+        self._assert_roundtrip(f, [('fillFileContent', b'\xee' * 16)])
+
+    def test_compression_leading_and_middle_offsets(self):
+        """Test data only in the middle or at the end of an erased file."""
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'TR', None, 32, 5)
+        f = File('test', [('fileDescriptor', {})], template)
+        # Data in the middle (offset 10, len 4)
+        f.body = b'\xff' * 10 + b'\xaa\xbb\xcc\xdd' + b'\xff' * 18
+        self._assert_roundtrip(f, [
+            ('fillFileOffset', 10),
+            ('fillFileContent', b'\xaa\xbb\xcc\xdd'),
+        ])
+        # Two blocks where second offset equals first block's end position (cur == offset)
+        f.body = b'\x11' * 6 + b'\xff' * 6 + b'\x22' * 4 + b'\xff' * 16
+        self._assert_roundtrip(f, [
+            ('fillFileContent', b'\x11' * 6),
+            ('fillFileOffset', 6),
+            ('fillFileContent', b'\x22' * 4),
+        ])
+
+    def test_compression_gap_merging_threshold(self):
+        """Test that gaps < 6 bytes are merged into one block, while gaps >= 6 bytes stay split."""
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'TR', None, 32, 5)
+        f = File('test', [('fileDescriptor', {})], template)
+        # Gap of 5 bytes (< 6): must merge into a single fillFileContent
+        f.body = b'\xaa\xaa' + b'\xff' * 5 + b'\xbb\xbb' + b'\xff' * 23
+        self._assert_roundtrip(f, [
+            ('fillFileContent', b'\xaa\xaa' + b'\xff' * 5 + b'\xbb\xbb'),
+        ])
+        # Three blocks separated by small gaps (< 6): must all merge into one
+        f.body = b'\xaa' + b'\xff' * 2 + b'\xbb' + b'\xff' * 4 + b'\xcc' + b'\xff' * 23
+        self._assert_roundtrip(f, [
+            ('fillFileContent', b'\xaa\xff\xff\xbb\xff\xff\xff\xff\xcc'),
+        ])
+        # Gap of exactly 6 bytes (>= 6): must remain two separate blocks with fillFileOffset
+        f.body = b'\xaa\xaa' + b'\xff' * 6 + b'\xbb\xbb' + b'\xff' * 22
+        self._assert_roundtrip(f, [
+            ('fillFileContent', b'\xaa\xaa'),
+            ('fillFileOffset', 6),
+            ('fillFileContent', b'\xbb\xbb'),
+        ])
+
+    def test_compression_fcp_fill_and_repeat_pattern(self):
+        """Test compression when fillPattern or repeatPattern is set on the file descriptor."""
+        # fillPattern (0x00 padded with 0xff)
+        f_fill = File('test', [('fileDescriptor', {
+            'fileDescriptor': h2b('4121'),
+            'efFileSize': b'\x0a',
+            'proprietaryEFInfo': {'fillPattern': b'\x00\xff'},
+        })])
+        self.assertEqual(f_fill.body, b'\x00' + b'\xff' * 9)
+        self.assertEqual(f_fill.file_content_to_tuples(optimize=True), [])
+        # Modify bytes at offset 8 -> only those 2 bytes are encoded.
+        f_fill.body = b'\x00' + b'\xff' * 7 + b'\x55\x66'
+        self.assertEqual(f_fill.file_content_to_tuples(optimize=True), [
+            ('fillFileOffset', 8),
+            ('fillFileContent', b'\x55\x66'),
+        ])
+        # repeatPattern (0x1234 repeated)
+        f_rep = File('test', [('fileDescriptor', {
+            'fileDescriptor': h2b('4121'),
+            'efFileSize': b'\x08',
+            'proprietaryEFInfo': {'repeatPattern': b'\x12\x34'},
+        })])
+        self.assertEqual(f_rep.body, b'\x12\x34\x12\x34\x12\x34\x12\x34')
+        self.assertEqual(f_rep.file_content_to_tuples(optimize=True), [])
+        # Modify bytes at offset 2 -> only those 2 bytes are encoded.
+        f_rep.body = b'\x12\x34\x99\x99\x12\x34\x12\x34'
+        self.assertEqual(f_rep.file_content_to_tuples(optimize=True), [
+            ('fillFileOffset', 2),
+            ('fillFileContent', b'\x99\x99'),
+        ])
+
+    def test_compression_disabled_and_non_working_ef(self):
+        """Test optimize=False (no compression) and non-working EFs (DF/ADF)."""
+        template = templates.FileTemplate(0x6f99, 'EF.TEST', 'TR', None, 8, 5)
+        f = File('test', [('fileDescriptor', {})], template)
+        f.body = b'\xaa' + b'\xff' * 7
+        self.assertEqual(f.file_content_to_tuples(optimize=False), [
+            ('fillFileContent', b'\xaa' + b'\xff' * 7),
+        ])
+        # A DF results in an empty list of tuples.
+        df = File('df-test', None)
+        df.file_type = 'DF'
+        self.assertEqual(df.file_content_to_tuples(optimize=True), [])
 
 class OidTest(unittest.TestCase):
     def test_cmp(self):
