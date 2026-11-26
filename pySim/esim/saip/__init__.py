@@ -174,6 +174,7 @@ class File:
         self.fill_pattern_repeat = False
         self.pstdo = None # pinStatusTemplateDO, mandatory for DF/ADF
         self.lcsi = None # optional life cycle status indicator
+        self.link_path = None
         # apply some defaults from profile
         if self.template:
             self.from_template(self.template)
@@ -334,6 +335,9 @@ class File:
             fileDescriptor['proprietaryEFInfo'] = pefi
         if self.lcsi:
             fileDescriptor['lcsi'] = self.lcsi
+        if self.link_path is not None:
+            path_without_mf = self.path_to_gfm(self.link_path[1:])
+            fileDescriptor['linkPath'] = path_without_mf
         logger.debug("%s: to_fileDescriptor(%s)" % (self, fileDescriptor))
         return fileDescriptor
 
@@ -410,6 +414,10 @@ class File:
                 self.fill_pattern = pefi['fillPattern']
                 self.fill_pattern_repeat = False
 
+        linkPath = fileDescriptor.get('linkPath', None)
+        if linkPath is not None:
+            self.link_path = [0x3f00] + File.path_from_gfm(linkPath)
+
         logger.debug("\t%s" % repr(self))
 
     def from_tuples(self, l:List[Tuple]):
@@ -421,7 +429,8 @@ class File:
         if fd:
             self.from_fileDescriptor(dict(fd))
         # BODY
-        self._body = self.file_content_from_tuples(l)
+        if self.link_path is None:
+            self._body = self.file_content_from_tuples(l)
 
     @staticmethod
     def path_from_gfm(bin_path: bytes):
@@ -435,12 +444,16 @@ class File:
 
     def to_tuples(self) -> List[Tuple]:
         """Generate a list of fileDescriptor, fillFileContent, fillFileOffset tuples into this instance."""
-        return [('fileDescriptor', self.to_fileDescriptor())] + self.file_content_to_tuples()
+        ret = [('fileDescriptor', self.to_fileDescriptor())]
+        if self.link_path is None and self._body is not None:
+            ret += self.file_content_to_tuples()
+        return ret
 
     def to_gfm(self) -> List[Tuple]:
         """Generate a list of filePath, createFCP, fillFileContent, fillFileOffset tuples into this instance."""
         ret = [('filePath', self.path_to_gfm(self.path)), ('createFCP', self.to_fileDescriptor())]
-        ret += self.file_content_to_tuples()
+        if self.link_path is None and self._body is not None:
+            ret += self.file_content_to_tuples()
         return ret
 
     def expand_fill_pattern(self) -> bytes:
