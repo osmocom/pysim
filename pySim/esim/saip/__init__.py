@@ -840,10 +840,12 @@ class FsProfileElement(ProfileElement):
                 file = File(k, v, template.files_by_pename.get(k, None))
                 self.add_file(file)
 
-    def create_file(self, pename: str) -> File:
+    def create_file(self, pename: str, fid: Optional[int] = None) -> File:
         """Programmatically create a file by its PE-Name."""
         template = templates.ProfileTemplateRegistry.get_by_oid(self.templateID)
         file = File(pename, None, template.files_by_pename.get(pename, None))
+        if fid is not None:
+            file.fid = fid
         self.add_file(file)
         self.decoded[pename] = []
         return file
