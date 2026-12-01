@@ -35,6 +35,7 @@ from jsonschema import validate
 from pySim.log import PySimLogger
 from ssl import SSLContext
 from cryptography import x509
+from typing import Optional
 
 log = PySimLogger.get(Path(__file__).stem)
 
@@ -87,21 +88,22 @@ def load_json_schema(filename: str) -> dict:
         backtrace("JSON schema load")
         sys.exit(1)
 
-def load_server_cert(what: str, filename_cert: str, filename_ca_cert: str) -> SSLContext:
+def load_server_cert(what: str, filename_cert: str, filename_ca_cert: Optional[str] = None) -> SSLContext:
     """Load an SSL/TLS server certificate"""
     log.info("loading SSL/TLS server certificate (%s): %s", what, filename_cert)
 
     # Perform a basic certificate check to avoid invalid CA certificate / SSL/TLS certificate configurations
-    with open(filename_ca_cert, "rb") as f:
-        ca_cert = x509.load_pem_x509_certificate(f.read())
-    with open(filename_cert, "rb") as f:
-        cert = x509.load_pem_x509_certificate(f.read())
-    try:
-        cert.verify_directly_issued_by(ca_cert)
-    except Exception as e:
-        log.error("SSL/TLS certificate invalid, check CA certificate (%s): %s", what, filename_ca_cert)
-        backtrace("SSL/TLS server certificate load")
-        sys.exit(1)
+    if filename_ca_cert:
+        with open(filename_ca_cert, "rb") as f:
+            ca_cert = x509.load_pem_x509_certificate(f.read())
+        with open(filename_cert, "rb") as f:
+            cert = x509.load_pem_x509_certificate(f.read())
+        try:
+            cert.verify_directly_issued_by(ca_cert)
+        except Exception as e:
+            log.error("SSL/TLS certificate invalid, check CA certificate (%s): %s", what, filename_ca_cert)
+            backtrace("SSL/TLS server certificate load")
+            sys.exit(1)
 
     # Create the SSL context and return it
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
