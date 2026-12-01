@@ -880,14 +880,23 @@ class ProfileElementGFM(ProfileElement):
 
     def pe2files(self):
         """Update the "files" member with the contents of the "decoded" member."""
-        def perform(self, path: List[int], file_elements):
-            if len(file_elements):
-                if self.pe_sequence:
-                    self.pe_sequence.cd(path)
-                file = File(None, file_elements)
-                file.path = path
-                file.pe_name = self.path_str(path + [file.fid])
-                self.add_file(file, path + [file.fid])
+        def perform(self, path: List[int], file_elements) -> List[int]:
+            """Create the file; return the current DF after it."""
+            if not len(file_elements):
+                return path
+            file = File(None, file_elements)
+            if file.df_name:
+                # an ADF is not created within the current DF (SAIP V3.4.1 8.3.5)
+                path = [0x3f00]
+            if self.pe_sequence:
+                self.pe_sequence.cd(path)
+            file.path = path
+            file.pe_name = self.path_str(path + [file.fid])
+            self.add_file(file, path + [file.fid])
+            # a created DF/ADF is selected automatically (SAIP V3.4.1 8.3.5)
+            if file.file_type in ['MF', 'DF', 'ADF']:
+                return [0x3f00] if file.fid == 0x3f00 else path + [file.fid]
+            return path
 
         logger.debug("="*70 + " " + self.type)
         #logger.debug(self.decoded)
@@ -907,7 +916,7 @@ class ProfileElementGFM(ProfileElement):
                     #logger.debug("filePath %s -> path=%s" % (fmc2[1], path))
                 elif fmc2[0] == 'createFCP':
                     # new FCP means new file; perform the old one
-                    perform(self, path, file_elements)
+                    path = perform(self, path, file_elements)
                     file_elements = [('fileDescriptor', fmc2[1])]
                 elif fmc2[0] == 'fillFileOffset' or fmc2[0] == 'fillFileContent':
                     file_elements.append(fmc2)

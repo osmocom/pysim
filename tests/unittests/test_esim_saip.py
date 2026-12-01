@@ -97,6 +97,40 @@ class SaipTest(unittest.TestCase):
         pe = ProfileElement.from_der(asn1.encode('ProfileElement', ('securityDomain', decoded)))
         self.assertEqual(pe.keys[3].to_saip_dict()['keyCounterValue'], h2b('0000000001'))
 
+    def test_gfm_created_df_is_selected(self):
+        """Test that the files after a DF created by a GFM PE are created in that DF."""
+        def fcp(fid, fd, **kwargs):
+            return ('createFCP', dict(fileDescriptor=h2b(fd), fileID=h2b(fid),
+                                      securityAttributesReferenced=b'\x01', **kwargs))
+        cmds = [[fcp('7f2f', '7821', pinStatusTemplateDO=h2b('010a')),
+                 fcp('5f01', '7821', pinStatusTemplateDO=h2b('010a')),
+                 fcp('6f01', '4121', efFileSize=b'\x02'),
+                 ('filePath', h2b('7f2f')),
+                 fcp('6f02', '4121', efFileSize=b'\x02')]]
+        gfm_der = asn1.encode('ProfileElement', ('genericFileManagement', {
+            'gfm-header': {'mandated': None, 'identification': 99}, 'fileManagementCMD': cmds}))
+        tlvs = []
+        remainder = self.per_input
+        while len(remainder):
+            first_tlv, remainder = bertlv_first_segment(remainder)
+            tlvs.append(first_tlv)
+        pes = ProfileElementSequence.from_der(b''.join(tlvs[:-1]) + gfm_der + tlvs[-1])
+        gfm = pes.pe_list[-2]
+        self.assertEqual(sorted(gfm.files.keys()),
+                         ['3F00/7F2F', '3F00/7F2F/5F01', '3F00/7F2F/5F01/6F01', '3F00/7F2F/6F02'])
+        # an ADF is created at MF level, whatever the current DF
+        cmds = [[fcp('7f2f', '7821', pinStatusTemplateDO=h2b('010a')),
+                 fcp('7f5f', '7821', dfName=h2b('a000000063504b43532d3135'),
+                     pinStatusTemplateDO=h2b('010a')),
+                 fcp('5031', '4121', efFileSize=b'\x02'),
+                 ('filePath', h2b('7f5f')),
+                 fcp('5032', '4121', efFileSize=b'\x02')]]
+        gfm_der = asn1.encode('ProfileElement', ('genericFileManagement', {
+            'gfm-header': {'mandated': None, 'identification': 99}, 'fileManagementCMD': cmds}))
+        pes = ProfileElementSequence.from_der(b''.join(tlvs[:-1]) + gfm_der + tlvs[-1])
+        self.assertEqual(sorted(pes.pe_list[-2].files.keys()),
+                         ['3F00/7F2F', '3F00/7F5F', '3F00/7F5F/5031', '3F00/7F5F/5032'])
+
     def test_sequence_helpers(self):
         """Verify that the convenience helpers worked as expected."""
         self.assertEqual([x.type for x in self.pes.pe_list], self.expected_pet_list)
