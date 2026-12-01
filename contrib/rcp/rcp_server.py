@@ -74,6 +74,8 @@ option_parser.add_argument("--rcpc-server-port", help="Local TCP port to bind RC
                            required=True, type=int)
 option_parser.add_argument("--rcpc-server-cert", help="SSL/TLS Certificate of the RCP-Client-Server",
                            required=True)
+option_parser.add_argument("--rcpc-server-key", help="SSL/TLS Key of the RCP-Client-Server (cert with separate key)",
+                           default=None)
 option_parser.add_argument("--rcpc-request-limit", help="number of RCP Client requests per minute",
                            type=int, default=600)
 option_parser.add_argument("--rcpm-server-addr", help="Local Host/IP to bind RCP-Module-Server to",
@@ -645,8 +647,10 @@ if __name__ == '__main__':
     PySimLogger.setup(print, {logging.WARN: "\033[33m", logging.DEBUG: "\033[90m"}, opts.verbose)
 
     # Load SSL/TLS certificates
-    rcpc_ssl_context = load_server_cert("RCP Client Server", opts.rcpc_server_cert)
-    rcpm_ssl_context = load_server_cert("RCP Module Server", opts.rcpm_server_cert, opts.rcpm_module_ca_cert)
+    rcpc_ssl_context = load_server_cert("RCP Client Server", opts.rcpc_server_cert,
+                                        filename_key=opts.rcpc_server_key)
+    rcpm_ssl_context = load_server_cert("RCP Module Server", opts.rcpm_server_cert,
+                                        filename_ca_cert=opts.rcpm_module_ca_cert)
     rcpm_ca_ssl_context = load_ca_cert("RCP Module Command Server Client", opts.rcpm_module_ca_cert)
 
     # Init card key provider for automatic card key retrieval

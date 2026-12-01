@@ -88,7 +88,8 @@ def load_json_schema(filename: str) -> dict:
         backtrace("JSON schema load")
         sys.exit(1)
 
-def load_server_cert(what: str, filename_cert: str, filename_ca_cert: Optional[str] = None) -> SSLContext:
+def load_server_cert(what: str, filename_cert: str,
+                     filename_key: Optional[str] = None, filename_ca_cert: Optional[str] = None) -> SSLContext:
     """Load an SSL/TLS server certificate"""
     log.info("loading SSL/TLS server certificate (%s): %s", what, filename_cert)
 
@@ -107,7 +108,7 @@ def load_server_cert(what: str, filename_cert: str, filename_ca_cert: Optional[s
 
     # Create the SSL context and return it
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ssl_context.load_cert_chain(filename_cert)
+    ssl_context.load_cert_chain(certfile=filename_cert, keyfile=filename_key)
     return ssl_context
 
 def load_ca_cert(what: str, filename: str) -> SSLContext:

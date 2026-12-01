@@ -376,7 +376,8 @@ def rcpm_run_module(opts: Namespace, module: RcpModule, *args, **kwargs):
     log.debug("Main process ID: %d", os.getpid())
 
     # Load SSL/TLS certificates.
-    rcpm_cmd_ssl_context = load_server_cert("RCPM Command Server", opts.rcpm_cmd_server_cert, opts.rcps_ca_cert)
+    rcpm_cmd_ssl_context = load_server_cert("RCPM Command Server", opts.rcpm_cmd_server_cert,
+                                            filename_ca_cert=opts.rcps_ca_cert)
     ssl_context = load_ca_cert("RCPM Server Client", opts.rcps_ca_cert)
 
     # Load JSON schema for message validation between RCP Server and RCP Module (this process)
