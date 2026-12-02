@@ -1576,7 +1576,7 @@ class ProfileElementOptUSIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_USIMopt_not_by_default_v2)
+        self.decoded['templateID'] = str(oid.ADF_USIMopt_not_by_default_v3)
 
 class ProfileElementCDMA(ProfileElement):
     """Class representing the ProfileElement for the CDMA parameters (PE-CDMAParameter)."""
