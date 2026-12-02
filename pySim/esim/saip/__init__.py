@@ -831,12 +831,13 @@ class FsProfileElement(ProfileElement):
                                 else:
                                     pe_df = pe_df.add_file(path_file)
                     self.pe_sequence.cur_df = pe_df
-                elif template.parent:
+                elif template.parent or template.extends:
+                    base_tpl = template.parent or template.extends
                     # this is a template that belongs into the [A]DF of another template
                     # 1) find the PE for the referenced template
-                    parent_pe = self.pe_sequence.get_closest_prev_pe_for_templateID(self, template.parent.oid)
+                    parent_pe = self.pe_sequence.get_closest_prev_pe_for_templateID(self, base_tpl.oid)
                     # 2) resolve the [A]DF that forms the base of that parent PE
-                    pe_df = parent_pe.files[template.parent.base_df().pe_name].node
+                    pe_df = parent_pe.files[base_tpl.base_df().pe_name].node
                     self.pe_sequence.cur_df = pe_df
                 self.pe_sequence.cur_df = self.pe_sequence.cur_df.add_file(file)
 
