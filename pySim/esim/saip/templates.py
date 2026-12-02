@@ -19,6 +19,7 @@ from typing import *
 from copy import deepcopy
 from pySim.utils import all_subclasses, h2b
 from pySim.filesystem import Path
+from packaging.version import Version
 import pySim.esim.saip.oid as OID
 
 class FileTemplate:
@@ -1136,6 +1137,12 @@ class SaipSpecVersion(object, metaclass=SaipSpecVersionMeta):
         for cls in all_subclasses(SaipSpecVersion):
             if cls.version_match(req_version):
                 return cls
+
+    @staticmethod
+    def latest_version_for(base_version: str) -> Optional[str]:
+        candidates = [ c.version for c in all_subclasses(SaipSpecVersion)
+                       if c.version and (c.version == base_version or c.version.startswith(base_version + '.')) ]
+        return max(candidates, key=Version) if candidates else None
 
 
 class SaipSpecVersion101(SaipSpecVersion):

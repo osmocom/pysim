@@ -1851,7 +1851,7 @@ class ProfileElementHeader(ProfileElement):
     """Class representing the ProfileElement for the Header of the PE-Sequence."""
     type = 'header'
     def __init__(self, decoded: Optional[dict] = None,
-                 ver_major: Optional[int] = 2, ver_minor: Optional[int] = 3,
+                 ver_major: Optional[int] = 2, ver_minor: Optional[int] = 3, ver_patch: Optional[int] = None,
                  iccid: Optional[Hexstr] = '0'*20, profile_type: Optional[str] = None,
                  **kwargs):
         """You would usually initialize an instance either with a "decoded" argument (as read from
@@ -1862,11 +1862,17 @@ class ProfileElementHeader(ProfileElement):
             decoded: asn1tools-generated decoded structure for this PE
             ver_major: Major SAIP version
             ver_minor: Minor SAIP version
+            ver_patch: Patch SAIP version
             iccid: ICCID of the profile
             profile_type: operational, testing or bootstrap
         """
         super().__init__(decoded, **kwargs)
+        self._saip_version: Optional[str] = None
         if decoded:
+            self._saip_version = '%u.%u' % (decoded['major-version'], decoded['minor-version'])
+            latest_version = templates.SaipSpecVersion.latest_version_for(self._saip_version)
+            if latest_version is not None:
+                self._saip_version = latest_version
             return
         # provide some reasonable defaults
         self.decoded = {
@@ -1878,6 +1884,23 @@ class ProfileElementHeader(ProfileElement):
         }
         if profile_type:
             self.decoded['profileType'] = profile_type
+        self._saip_version = '%u.%u' % (ver_major, ver_minor)
+        if ver_patch is not None:
+            self._saip_version += '.%u' % ver_patch
+
+    @property
+    def saip_version(self) -> Optional[str]:
+        return self._saip_version
+
+    @saip_version.setter
+    def saip_version(self, value: str):
+        parts = [int(p) for p in value.split('.')]
+        if len(parts) not in (2, 3):
+            raise ValueError(f"Invalid SAIP version string: {value}")
+        self._saip_version = value
+        if self.decoded is not None:
+            self.decoded['major-version'] = parts[0]
+            self.decoded['minor-version'] = parts[1]
 
     def mandatory_service_add(self, service_name):
         self.decoded['eUICC-Mandatory-services'][service_name] = None
@@ -2498,6 +2521,12 @@ class ProfileElementSequence:
         ef_dir.body = b''.join(records)
         mf.file2pe(mf.files['ef-dir'])
 
+    @property
+    def saip_version(self) -> str:
+        header = self.get_pe_for_type('header')
+        if header is None:
+            raise ValueError('PES has not header PE, so there is no version information available.')
+        return header.saip_version
 
 class FsNode:
     """A node in the filesystem hierarchy. Each node can have a parent node and any number of children.
