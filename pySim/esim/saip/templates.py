@@ -1138,6 +1138,19 @@ class SaipSpecVersion(object, metaclass=SaipSpecVersionMeta):
             if cls.version_match(req_version):
                 return cls
 
+    @classmethod
+    def best_template_for_oid(cls, template_oid: Union[str, OID.OID]) -> Optional['ProfileTemplate']:
+        """Select best template for given OID. The base OID (first 6 elements) is used to match the
+           templates with that prefix. The highest suffix is used for best match and that template is
+           returned."""
+        if isinstance(template_oid, str):
+            template_oid = OID.OID(template_oid)
+        matching = [o for o in cls.oids if o.intlist[:6] == template_oid.intlist[:6]]
+        if not matching:
+            return None
+        best_oid = OID.OID.highest_oid(matching)
+        return ProfileTemplateRegistry.get_by_oid(str(best_oid))
+
     @staticmethod
     def latest_version_for(base_version: str) -> Optional[str]:
         candidates = [ c.version for c in all_subclasses(SaipSpecVersion)
