@@ -647,6 +647,12 @@ class ProfileElement:
                 self.decoded[self.header_name] = { 'identification': None}
                 if mandated:
                     self.decoded[self.header_name] = { 'mandated': None}
+        self.decoded_saip_version: Optional[str] = None
+        if decoded is not None and self.pe_sequence is not None:
+            try:
+                self.decoded_saip_version = self.pe_sequence.saip_version;
+            except ValueError:
+                pass
 
     @property
     def header_name(self) -> str:
@@ -850,6 +856,28 @@ class FsProfileElement(ProfileElement):
 
     def files2pe(self):
         """Update the "decoded" member for each file with the contents of the "files" member."""
+        if self.pe_sequence:
+            target_version = self.pe_sequence.saip_version
+            # Get SAIP specification for target version.
+            spec_cls = templates.SaipSpecVersion.for_version(target_version)
+            if spec_cls is None:
+                raise ValueError(f"Unsupported SAIP version {target_version}.")
+            # Convert OID from current version to target version.
+            if not self.templateID:
+                raise ValueError(f"{self}: missing mandatory templateID.")
+            target_template = spec_cls.best_template_for_oid(self.templateID)
+            if target_template is None:
+                raise ValueError(f"Template {self.templateID} is not supported in SAIP version {target_version}.")
+            self.decoded['templateID'] = str(target_template.oid)
+            # Update template of all files.
+            gfm_pe = None;
+            for f in self.files.values():
+                ft = target_template.files_by_pename.get(f.pe_name)
+                if ft is None:
+                    raise ValueError(f"File '{f.pe_name}' is not supported by template {target_template.oid} "
+                                     f"of SAIP version {target_version}.")
+                f.template = ft
+            self.decoded_saip_version = target_version
         for k, f in self.files.items():
             self.decoded[k] = f.to_tuples()
 
