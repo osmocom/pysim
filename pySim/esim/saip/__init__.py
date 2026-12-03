@@ -506,7 +506,7 @@ class File:
             stream.write(ERASED_STATE_BYTE * (self._file_size - cur_len))
         return stream.getvalue()
 
-    def file_content_to_tuples(self, optimize:bool = True) -> List[Tuple]:
+    def file_content_to_tuples(self, optimize:bool = True) -> List[Tuple]: # optimize = False / optimize = True
         """Encode the file contents into a list of fillFileContent / fillFileOffset tuples that can be fed
         into the asn.1 encoder.  If optimize is True, it will try to encode only the differences from the
         fillFileContent of the profile template.  Otherwise, the entire file contents will be encoded
