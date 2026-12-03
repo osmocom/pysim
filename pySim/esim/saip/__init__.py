@@ -864,8 +864,33 @@ class ProfileElementGFM(ProfileElement):
     type = 'genericFileManagement'
 
     @staticmethod
-    def path_str(path: List[int]) -> str:
-        return '/'.join(['%04X' % x for x in path])
+    def path_str(path: List[int|str|bytes|bytearray]) -> str:
+        """pass a list of int, str, and/or bytes, which represent a file path.
+        Return the same path in GFM style "0123/4567/89AB/CDEF".
+        int elements should be 16 bit values each.
+        str and bytes path elements can be any even length and are cut into 16bit ints.
+        str must be in hexadecimal representation, as can be parsed by h2b().
+        """
+        # first convert all path elements to 16bit wide ints
+        path_ints = []
+        for p in path_elements:
+            if isinstance(p, int):
+                path_ints.append(p)
+                continue
+
+            if isinstance(p, str):
+                p = bytes(h2b(p))
+                # fall through
+            elif isinstance(p, bytearray):
+                p = bytes(p)
+                # fall through
+
+            if not isinstance(p, bytes):
+                raise ValueError(f"type of path element not supported: {type(p)}: {p!r}")
+
+            path_ints.extend(int(p[i:i + 2].hex(), 16) for i in range(0, len(p), 2))
+
+        return '/'.join('%04X' % x for x in path_ints)
 
     def __init__(self, decoded = None, mandated: bool = True, **kwargs):
         super().__init__(decoded, mandated, **kwargs)
