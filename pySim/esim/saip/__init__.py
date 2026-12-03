@@ -753,6 +753,15 @@ class ProfileElement:
     def __str__(self) -> str:
         return self.type
 
+    def _version_mismatch(self) -> bool:
+        if self.pe_sequence is None or self.decoded_saip_version is None:
+            return False
+        target_version = self.pe_sequence.saip_version
+        if target_version is None:
+            return False
+        return self.decoded_saip_version != target_version
+
+
 class FsProfileElement(ProfileElement):
     """A file-system bearing profile element, like MF, USIM, ....
 
@@ -768,6 +777,7 @@ class FsProfileElement(ProfileElement):
         self.files = {}
         # resolve ASN.1 type definition; needed to e.g. iterate field names (for file pe-names)
         self.tdef = asn1.types['ProfileElement'].type.name_to_member[self.type]
+        self._dirty = True
 
     def file_template_for_path(self, path: Path, adf: Optional[str] = None) -> Optional[templates.FileTemplate]:
         """Resolve the FileTemplate for given path, if we have any matching.
@@ -798,11 +808,13 @@ class FsProfileElement(ProfileElement):
                 file.node = existing.node
                 file.node.file = file
                 self.files[file.pe_name] = file
+                self._dirty = True
                 if self.pe_sequence and isinstance(file.node, FsNodeDF):
                     self.pe_sequence.cur_df = file.node
                 return
             raise KeyError('Cannot add file: %s already exists' % file.pe_name)
         self.files[file.pe_name] = file
+        self._dirty = True
         if self.pe_sequence:
             if file.pe_name == 'mf': #file.fid == 0x3f00:
                 if self.pe_sequence.mf:
@@ -880,6 +892,7 @@ class FsProfileElement(ProfileElement):
             self.decoded_saip_version = target_version
         for k, f in self.files.items():
             self.decoded[k] = f.to_tuples()
+        self._dirty = False
 
     def pe2files(self):
         """Update the "files" member with the contents of the "decoded" member."""
@@ -890,6 +903,7 @@ class FsProfileElement(ProfileElement):
             if tdict[k].type_name == 'File':
                 file = File(k, v, template.files_by_pename.get(k, None))
                 self.add_file(file)
+        self._dirty = False
 
     def create_file(self, pename: str, fid: Optional[int] = None) -> File:
         """Programmatically create a file by its PE-Name."""
@@ -906,9 +920,10 @@ class FsProfileElement(ProfileElement):
         self.pe2files()
 
     def _pre_encode(self):
-        # should we do self.pe2files()?  I don't think so
-        #self.files2pe()
-        pass
+        # If version is not yet set or if version does not match the target version:
+        if self._dirty or self._version_mismatch():
+            self.files2pe()
+
 
 class ProfileElementGFM(ProfileElement):
     type = 'genericFileManagement'
@@ -925,6 +940,7 @@ class ProfileElementGFM(ProfileElement):
         if decoded:
             return
         self.decoded['fileManagementCMD'] = []
+        self._dirty = True
 
     def supports_file_for_path(self, path: Path, adf: Optional[str] = None) -> bool:
         """Does this ProfileElement support a file of given path?"""
@@ -962,6 +978,7 @@ class ProfileElementGFM(ProfileElement):
         if path_str in self.files:
             raise KeyError('Cannot add file: %s already exists' % path_str)
         self.files[path_str] = file
+        self._dirty = True
         if hasattr(self.pe_sequence, 'mf'):
             self.pe_sequence.cur_df = parent.add_file(file)
 
@@ -1011,6 +1028,7 @@ class ProfileElementGFM(ProfileElement):
                     raise ValueError("Unknown GFM choice '%s'" % fmc2[0])
         # add the last file, if we still have any pending data in file_elements
         perform(self, path, file_elements)
+        self._dirty = False
 
     def files2pe(self):
         """Update the "decoded" member from the "files" member."""
@@ -1026,10 +1044,18 @@ class ProfileElementGFM(ProfileElement):
             if fmc:
                 cmds.extend(fmc)
         self.decoded['fileManagementCMD'] = [cmds]
+        self._dirty = False
+        if self.pe_sequence:
+            self.decoded_saip_version = self.pe_sequence.saip_version
 
     def _post_decode(self):
         # not entirely sure about this automatism
         self.pe2files()
+
+    def _pre_encode(self):
+        # If version is not yet set or if version does not match the target version:
+        if self._dirty or self._version_mismatch():
+            self.files2pe()
 
 
 class ProfileElementMF(FsProfileElement):
