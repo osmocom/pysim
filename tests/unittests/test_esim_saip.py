@@ -450,6 +450,77 @@ class LinkPathTest(unittest.TestCase):
         services = hdr_pe.decoded['eUICC-Mandatory-services']
         self.assertNotIn('dfLink', services)
 
+
+class VersionSubstitutionTest(unittest.TestCase):
+    def _create_pes(self, saip_version = None):
+        self.maxDiff = None
+        self.pes = ProfileElementSequence()
+        self.hdr = ProfileElementHeader(ver_major=3, ver_minor=3, ver_patch=1,
+                                        iccid='01234567890123456789', profile_type='Osmocom Test Profile')
+        self.pes.append(self.hdr)
+        mf = ProfileElementMF(pe_sequence = self.pes)
+        template = templates.ProfileTemplateRegistry.get_by_oid(mf.templateID)
+        mf_file = File('mf', None, template.files_by_pename['mf'])
+        mf_file.pstdo = b'\x90\x00'
+        mf.add_file(mf_file)
+        self.pes.append(mf)
+        self.usim = ProfileElementUSIM(pe_sequence = self.pes)
+        adf_usim = self.usim.create_file('adf-usim', 0x7fd0)
+        adf_usim.df_name = h2b('a0000000871002ffffffff8907090000')
+        adf_usim.pstdo = b'\x90\x00'
+        self.pes.append(self.usim)
+        self.df_5gs = ProfileElementDf5GS(pe_sequence = self.pes)
+        ef_df5gs = self.df_5gs.create_file('df-df-5gs')
+        ef_df5gs.pstdo = b'\x90\x00'
+        ef_suci = self.df_5gs.create_file('ef-suci-calc-info')
+        ef_suci.body = b'\xff' * 44
+        ef_tn3gppsnn = self.df_5gs.create_file('ef-tn3gppsnn')
+        self.pes.append(self.df_5gs)
+        if saip_version is not None:
+            self.hdr.saip_version = saip_version
+        self.pes.convert_unsupported_to_gfm()
+        self.pes.rebuild_mandatory_services()
+        self.pes.rebuild_mandatory_gfstelist()
+        encoded = self.pes.to_der()
+
+    def test_substitution_file_supported(self):
+        """Test that all files are supported by the templated, there must be no substitution via GFM."""
+        self._create_pes('3.1')
+        self.assertTrue('df-df-5gs' in self.df_5gs.decoded)
+        self.assertTrue('ef-suci-calc-info' in self.df_5gs.decoded)
+        self.assertTrue('ef-tn3gppsnn' in self.df_5gs.decoded)
+        # Assert that no file has moved to GFM
+        self.assertTrue(self.pes.get_pe_for_type('genericFileManagement') is None)
+
+    def test_substitution_file_unsupported_file(self):
+        """Test that a file that is not supported by the templated of a given version, is substitued via GFM."""
+        self._create_pes('2.3.1')
+        self.assertTrue('df-df-5gs' in self.df_5gs.decoded)
+        self.assertTrue('ef-suci-calc-info' in self.df_5gs.decoded)
+        # Assert that ef-tn3gppsnn has moved to GFM
+        self.assertTrue('ef-tn3gppsnn' not in self.df_5gs.decoded)
+        gfm = self.pes.get_pe_for_type('genericFileManagement')
+        cmds = gfm.decoded['fileManagementCMD'][0]
+        self.assertTrue(any(k == 'createFCP' and v.get('fileID') == b'\x4f\x0c' for k, v in cmds))
+
+    def test_substitution_file_unsupported_pe(self):
+        """Test that the profile element that is not supported by a given version at all, is substitued via GFM."""
+        self._create_pes('2.1')
+        # Assert that all files moved to GFMa
+        self.assertTrue(self.df_5gs not in self.pes.pe_list)
+        gfm = self.pes.get_pe_for_type('genericFileManagement')
+        cmds = gfm.decoded['fileManagementCMD'][0]
+        self.assertTrue(any(k == 'createFCP' and v.get('fileID') == b'\x6f\xc0' for k, v in cmds))
+        self.assertTrue(any(k == 'createFCP' and v.get('fileID') == b'\x4f\x07' for k, v in cmds))
+        self.assertTrue(any(k == 'createFCP' and v.get('fileID') == b'\x4f\x0c' for k, v in cmds))
+
+    def test_substitution_version_change(self):
+        """Test that the version has changed in the profile."""
+        self._create_pes('3.1')
+        self.assertEqual(self.hdr.decoded['major-version'], 3)
+        self.assertEqual(self.hdr.decoded['minor-version'], 1)
+
+
 class OidTest(unittest.TestCase):
     def test_cmp(self):
         self.assertTrue(oid.OID('1.0') > oid.OID('0.9'))
