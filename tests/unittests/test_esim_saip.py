@@ -279,7 +279,6 @@ class EfDirTest(unittest.TestCase):
         adf_usim.df_name = bytes.fromhex(df_name)
         usim.files2pe()
         self.pes.append(usim)
-        mf = self.pes.get_pe_for_type('mf')
 
     def test_add_adf(self):
         """Test if EF-DIR is created and AID is added when USIM is appended."""

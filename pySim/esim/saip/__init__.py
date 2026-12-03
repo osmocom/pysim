@@ -2106,6 +2106,61 @@ class ProfileElementSequence:
                 self.pes_by_naa[cur_naa] = []
             self.pes_by_naa[cur_naa].append(cur_naa_list)
 
+    def convert_unsupported_to_gfm(self):
+        """Look at all FsProfileElements and search for all files that have no template.
+        Create a GFM behind that PE and move these files. Remove the PE, if empty."""
+        target_version = self.saip_version
+        fs_pes = [pe for pe in self.pe_list if isinstance(pe, FsProfileElement)]
+        # Get SAIP specification for target version.
+        spec_cls = templates.SaipSpecVersion.for_version(target_version)
+        if spec_cls is None:
+            raise ValueError(f"Unsupported SAIP version {target_version}.")
+        for pe in fs_pes:
+            # Convert OID from current version to target version.
+            if not pe.templateID:
+                raise ValueError(f"{pe}: missing mandatory templateID.")
+            target_template = spec_cls.best_template_for_oid(pe.templateID)
+            # Update template of all files.
+            gfm_pe = None
+            # The list is sorted, so parent directories are created first.
+            for f in sorted(pe.files.values(), key=lambda x: len(x.node.fid_path)):
+                ft = target_template.files_by_pename.get(f.pe_name) if target_template else None
+                if ft is None:
+                    # Remove file from PE.
+                    pe.files.pop(f.pe_name, None)
+                    pe.decoded.pop(f.pe_name, None)
+                    # Create GFM PE, if not already exists.
+                    if gfm_pe is None:
+                        gfm_pe = ProfileElementGFM(pe_sequence=self)
+                        self.insert_after_pe(pe, gfm_pe)
+                    # Set path and add file to GFM PE.
+                    path = f.node.fid_path
+                    f.path = path[:-1]
+                    gfm_pe.files[gfm_pe.path_str(path)] = f
+                    # Set defaults from template
+                    if f.template:
+                        # For LF and CY files the nb_rec must be set.
+                        if f.file_type in ['LF', 'CY']:
+                            if f.rec_len is None:
+                                raise ValueError(f"{pe}: File '{f.pe_name}' is '{f.file_type} but rec_len is not set.")
+                            if f.nb_rec is None:
+                                raise ValueError(f"{pe}: File '{f.pe_name}' is '{f.file_type} but nb_rec is not set.")
+                        if f.fill_pattern is None and f.template.default_val:
+                            pattern_length = f.rec_len if f.file_type in ['LF', 'CY'] else f.file_size
+                            if not pattern_length:
+                                raise ValueError(f"{pe}: Cannot expand default pattern without valid record/file length")
+                            pattern = f.template.expand_default_value_pattern(pattern_length)
+                            if pattern and pattern != b'\xff' * len(pattern):
+                                f.fill_pattern = pattern
+                                f.fill_pattern_repeat = f.template.default_val_repeat
+                        if f.pstdo is None and f.file_type in ['MF', 'DF', 'ADF']:
+                            f.pstdo = b'\x90\x00'
+                        f.template = None
+            if not pe.files:
+                self.pe_list.remove(pe)
+                self._process_pelist()
+                self.renumber_identification()
+
     def rebuild_mandatory_services(self):
         """(Re-)build the eUICC Mandatory services list of the ProfileHeader based on what's in the
         PE-Sequence.  You would normally call this at the very end, before encoding a PE-Sequence
