@@ -864,8 +864,45 @@ class ProfileElementGFM(ProfileElement):
     type = 'genericFileManagement'
 
     @staticmethod
-    def path_str(path: List[int]) -> str:
-        return '/'.join(['%04X' % x for x in path])
+    def path_str(*path_elements: List[int|str|bytes|bytearray]) -> str:
+        """Convert a list of pretty much anything to a GFM style path, like "0123/4567/89AB/CDEF".
+        int elements should be 16 bit values each.
+        str and bytes path elements can be any even length and are cut into 16bit ints.
+        str must be in hexadecimal representation, as can be parsed by h2b(), GFM style path slashes are ignored.
+        list and tuple items are extended.
+
+        Examples:
+            path_str(0x1234, 0x5678) = "1234/5678"
+            path_str("12345678", h2b('abcdef01')) = "1234/5678/ABCD/EF01"
+            path_str([1, 0x5678], 'ABCD/EF01') = "0001/5678/ABCD/EF01"
+        """
+        # convert all path elements to 16bit wide ints
+        path_ints = []
+        for p in path_elements:
+
+            if isinstance(p, int):
+                path_ints.append(p)
+                continue
+
+            # extend list items
+            if isinstance(p, (tuple, list)):
+                p = ProfileElementGFM.path_str(*p)
+
+            if isinstance(p, str):
+                # also support GFM style paths themselves: remove slashes.
+                p = p.replace('/', '')
+                p = bytes(h2b(p))
+                # fall through
+            elif isinstance(p, bytearray):
+                p = bytes(p)
+                # fall through
+
+            if not isinstance(p, bytes):
+                raise ValueError(f"type of path element not supported: {type(p)}: {p!r}")
+
+            path_ints.extend(int(p[i:i + 2].hex(), 16) for i in range(0, len(p), 2))
+
+        return '/'.join('%04X' % x for x in path_ints)
 
     def __init__(self, decoded = None, mandated: bool = True, **kwargs):
         super().__init__(decoded, mandated, **kwargs)
