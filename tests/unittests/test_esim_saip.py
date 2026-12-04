@@ -534,6 +534,26 @@ class VersionSubstitutionTest(unittest.TestCase):
         fd = imsi.to_fileDescriptor()
         self.assertEqual(len(fd['efFileSize']), 1)
 
+    def test_proprietary_ef_info_default_pattern_v22(self):
+        """Test that the template's fillPattern is specified in proprietaryEFInfo for version < 2.3."""
+        self._create_pes('2.2')
+        # EF.Keys has template default_val='07FF...FF' (33 Bytes) and high_update=True
+        f_keys = self.usim.create_file('ef-keys')
+        fd = f_keys.to_fileDescriptor()
+        assert 'proprietaryEFInfo' in fd
+        assert fd['proprietaryEFInfo']['fillPattern'] == b'\x07' + b'\xff' * 32
+        assert 'repeatPattern' not in fd['proprietaryEFInfo']
+
+    def test_proprietary_ef_info_default_pattern_v23(self):
+        """Test that the template's fillPattern is not specified in proprietaryEFInfo for version >= 2.3."""
+        self._create_pes('2.3')
+        # EF.Keys has template default_val='07FF...FF' (33 Bytes) and high_update=True
+        f_keys = self.usim.create_file('ef-keys')
+        fd = f_keys.to_fileDescriptor()
+        assert 'proprietaryEFInfo' in fd
+        assert 'fillPattern' not in fd['proprietaryEFInfo']
+        assert 'repeatPattern' not in fd['proprietaryEFInfo']
+
 
 class OidTest(unittest.TestCase):
     def test_cmp(self):

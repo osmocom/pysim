@@ -344,10 +344,22 @@ class File:
         if self.file_details is not None:
             pefi['fileDetails'] = self.file_details
         if len(pefi.keys()):
-            # TODO: When overwriting the default "proprietaryEFInfo" for a template EF for which a
+            # When overwriting the default "proprietaryEFInfo" for a template EF for which a
             # default fill or repeat pattern is defined; it is hence recommended to provide the
             # desired fill or repeat pattern in the "proprietaryEFInfo" element for the EF in Profiles
             # downloaded to a V2.2 or earlier eUICC.
+            saip_version = self.saip_version;
+            if saip_version is not None and Version(saip_version) <= Version('2.2'):
+                if not self.fill_pattern and self.template:
+                    pattern_length = self.rec_len if self.file_type in ['LF', 'CY'] else self.file_size
+                    if not pattern_length:
+                        raise ValueError(f"{self}: Cannot expand default pattern without valid record/file length")
+                    pattern = self.template.expand_default_value_pattern(pattern_length)
+                    if pattern and pattern != b'\xff' * len(pattern):
+                        if not self.template.default_val_repeat:
+                            pefi['fillPattern'] = pattern
+                        else:
+                            pefi['repeatPattern'] = pattern
             fileDescriptor['proprietaryEFInfo'] = pefi
         if self.lcsi:
             fileDescriptor['lcsi'] = self.lcsi
