@@ -1861,9 +1861,6 @@ class ProfileElementOptCSIM(FsProfileElement):
 class ProfileElementAKA(ProfileElement):
     """Class representing the ProfileElement for Authentication and Key Agreement (AKA)."""
     type = 'akaParameter'
-    # TODO: RES size for USIM test algorithm can be set to 32, 64 or 128 bits. This value was
-    # previously limited to 128 bits.  Recommendation: Avoid using RES size 32 or 64 in Profiles
-    # downloaded to V2.1 eUICCs.
 
     def __init__(self, decoded: Optional[dict] = None, **kwargs):
         super().__init__(decoded, **kwargs)
@@ -1900,6 +1897,16 @@ class ProfileElementAKA(ProfileElement):
         self._fixup_sqnInit_dec()
 
     def _pre_encode(self):
+        # RES size for USIM test algorithm can be set to 32, 64 or 128 bits. This value was
+        # previously limited to 128 bits. Raise on error when encoding RES size 32 or 64 in
+        # profiles for V2.1 eUICCs.
+        algo_config = self.decoded.get('algoConfiguration')
+        if algo_config and algo_config[0] == 'algoParameter':
+            params = algo_config[1]
+            if params.get('algorithmID') == 3 and params.get('algorithmOptions', b'\x00') != b'\x00':
+                saip_version = self.pe_sequence.saip_version if self.pe_sequence is not None else None
+                if saip_version is not None and Version(saip_version) <= Version('2.1'):
+                    raise ValueError(f"{self}: 'algorithmOptions' other than 0x00 are not supported in SAIP <= 2.1")
         # work around asn1tools bug regarding DEFAULT for a SEQUENCE OF
         self._fixup_sqnInit_enc()
 

@@ -536,6 +536,37 @@ class VersionSubstitutionTest(unittest.TestCase):
         self.assertEqual(sd.decoded['openPersoData'], b'\x01\x02')
         self.assertEqual(sd.decoded['catTpParameters'], b'\x03\x04')
 
+    def test_aka_res_size_v21_vs_v22(self):
+        """Test if unsupported algorithmOptions is rejected for version <= 2.1."""
+        def make_aka(version, algo_opts):
+            self._create_pes(version)
+            aka = ProfileElementAKA(pe_sequence = self.pes)
+            aka.decoded['algoConfiguration'] = ('algoParameter', {
+                'algorithmID': 3,
+                'algorithmOptions': algo_opts,
+                'key': b'\x00' * 16,
+                'opc': b'\x00' * 16,
+            })
+            self.pes.append(aka)
+            return aka
+        # 1. SAIP 2.1 + 32-Bit RES (0x01) -> ValueError
+        aka_v21_32 = make_aka('2.1', b'\x01')
+        with self.assertRaises(ValueError):
+            aka_v21_32._pre_encode()
+
+        # 2. SAIP 2.1 + 64-Bit RES (0x02) -> ValueError
+        aka_v21_64 = make_aka('2.1', b'\x02')
+        with self.assertRaises(ValueError):
+            aka_v21_64._pre_encode()
+
+        # 3. SAIP 2.1 + 128-Bit RES (0x00) -> no ValueError
+        aka_v21_128 = make_aka('2.1', b'\x00')
+        aka_v21_128._pre_encode()
+
+        # 4. SAIP 2.2 + 32-Bit RES (0x01) -> no ValueError
+        aka_v22_32 = make_aka('2.2', b'\x01')
+        aka_v22_32._pre_encode()
+
 
 class OidTest(unittest.TestCase):
     def test_cmp(self):
