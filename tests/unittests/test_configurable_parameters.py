@@ -25,6 +25,7 @@ import json
 from importlib import resources
 from osmocom.utils import hexstr
 from pySim.esim.saip import ProfileElementSequence
+from packaging.version import Version
 import pySim.esim.saip.personalization as p13n
 import smdpp_data.upp
 
@@ -61,7 +62,7 @@ class ConfigurableParameterTest(unittest.TestCase):
 
         class Paramtest:
             iff_present_default = False
-            def __init__(self, param_cls, val, expect_val, expect_clean_val=None, iff_present=None):
+            def __init__(self, param_cls, val, expect_val, expect_clean_val=None, iff_present=None, setup=None):
                 self.param_cls = param_cls
                 self.val = val
                 self.expect_clean_val = expect_clean_val
@@ -69,6 +70,13 @@ class ConfigurableParameterTest(unittest.TestCase):
                 if iff_present is None:
                     iff_present = Paramtest.iff_present_default
                 self.iff_present = iff_present
+                self.setup = setup
+
+        def reset_algo_options(pes):
+            for pe in pes.get_pes_for_type('akaParameter'):
+                algo_cfg = pe.decoded['algoConfiguration']
+                if algo_cfg[0] == 'algoParameter' and 'algorithmOptions' in algo_cfg[1]:
+                    algo_cfg[1]['algorithmOptions'] = b'\x00'
 
         param_tests = [
             Paramtest(param_cls=p13n.Imsi, val='123456',
@@ -154,7 +162,8 @@ class ConfigurableParameterTest(unittest.TestCase):
             Paramtest(param_cls=p13n.AlgorithmID,
                       val='usim-test',
                       expect_clean_val=3,
-                      expect_val='usim-test'),
+                      expect_val='usim-test',
+                      setup=reset_algo_options),
 
             Paramtest(param_cls=p13n.AlgorithmID,
                       val=1,
@@ -167,7 +176,8 @@ class ConfigurableParameterTest(unittest.TestCase):
             Paramtest(param_cls=p13n.AlgorithmID,
                       val=3,
                       expect_clean_val=3,
-                      expect_val='usim-test'),
+                      expect_val='usim-test',
+                      setup=reset_algo_options),
 
             Paramtest(param_cls=p13n.K,
                       val='01020304050607080910111213141516',
@@ -474,6 +484,13 @@ class ConfigurableParameterTest(unittest.TestCase):
                     # pes = copy.deepcopy(orig_pes)
                     pes = ProfileElementSequence.from_der(der)
 
+                    if Version(pes.saip_version) <= Version('2.1'):
+                        for pe in pes.get_pes_for_type('akaParameter'):
+                            algo_cfg = pe.decoded.get('algoConfiguration')
+                            if algo_cfg and algo_cfg[0] == 'algoParameter':
+                                if algo_cfg[1].get('algorithmID') == 3:
+                                    algo_cfg[1]['algorithmOptions'] = b'\x00'
+
                     found = list((t.param_cls.get_value_from_pes(pes) or {}).values())
                     testlog.append(f"previous value: {found}")
 
@@ -483,6 +500,9 @@ class ConfigurableParameterTest(unittest.TestCase):
                         outputs.append(output)
                         print(output)
                         continue
+
+                    if t.setup:
+                        t.setup(pes)
 
                     try:
                         param.apply(pes)
