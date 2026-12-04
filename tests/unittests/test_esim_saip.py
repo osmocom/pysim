@@ -520,6 +520,20 @@ class VersionSubstitutionTest(unittest.TestCase):
         self.assertEqual(self.hdr.decoded['major-version'], 3)
         self.assertEqual(self.hdr.decoded['minor-version'], 1)
 
+    def test_encode_file_size_v20(self):
+        """Test that the efFileSize uses two bytes for version 2.0, even if size is < 256."""
+        self._create_pes('2.0')
+        imsi = self.usim.create_file('ef-imsi')
+        fd = imsi.to_fileDescriptor()
+        self.assertEqual(len(fd['efFileSize']), 2)
+
+    def test_encode_file_size_v21(self):
+        """Test that the efFileSize uses one byte for version > 2.0, if size is < 256."""
+        self._create_pes('2.1')
+        imsi = self.usim.create_file('ef-imsi')
+        fd = imsi.to_fileDescriptor()
+        self.assertEqual(len(fd['efFileSize']), 1)
+
 
 class OidTest(unittest.TestCase):
     def test_cmp(self):
