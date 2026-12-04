@@ -178,6 +178,7 @@ class File:
         self.pstdo = None # pinStatusTemplateDO, mandatory for DF/ADF
         self.lcsi = None # optional life cycle status indicator
         self.link_path = None
+        self.pe: Optional['ProfileElement'] = None
         # apply some defaults from profile
         if self.template:
             self.from_template(self.template)
@@ -211,6 +212,13 @@ class File:
         for k, v in l:
             if k == key:
                 return v
+
+    @property
+    def saip_version(self) -> Optional[str]:
+        if self.pe is None:
+            return None
+        saip_version = self.pe.pe_sequence.saip_version if self.pe.pe_sequence is not None else None
+        return saip_version;
 
     @staticmethod
     def _encode_file_size(size: int) -> bytes:
@@ -761,6 +769,24 @@ class ProfileElement:
             return False
         return self.decoded_saip_version != target_version
 
+class FileDict(dict):
+    def __init__(self, pe):
+        super().__init__()
+        self.pe = pe
+
+    def __setitem__(self, key, file):
+        file.pe = self.pe
+        super().__setitem__(key, file)
+
+    def __delitem__(self, key):
+        self[key].pe = None
+        super().__delitem__(key)
+
+    def pop(self, key, *args):
+        if key in self:
+            self[key].pe = None
+        return super().pop(key, *args)
+
 
 class FsProfileElement(ProfileElement):
     """A file-system bearing profile element, like MF, USIM, ....
@@ -774,7 +800,7 @@ class FsProfileElement(ProfileElement):
     def __init__(self, decoded = None, mandated: bool = True, **kwargs):
         super().__init__(decoded, mandated, **kwargs)
         # indexed by PE-Name
-        self.files = {}
+        self.files = FileDict(self)
         # resolve ASN.1 type definition; needed to e.g. iterate field names (for file pe-names)
         self.tdef = asn1.types['ProfileElement'].type.name_to_member[self.type]
         self._dirty = True
@@ -935,7 +961,7 @@ class ProfileElementGFM(ProfileElement):
     def __init__(self, decoded = None, mandated: bool = True, **kwargs):
         super().__init__(decoded, mandated, **kwargs)
         # indexed by PE-Name
-        self.files = {}
+        self.files = FileDict(self)
         self.tdef = asn1.types['ProfileElement'].type.name_to_member[self.type]
         if decoded:
             return
