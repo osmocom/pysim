@@ -554,6 +554,30 @@ class VersionSubstitutionTest(unittest.TestCase):
         assert 'fillPattern' not in fd['proprietaryEFInfo']
         assert 'repeatPattern' not in fd['proprietaryEFInfo']
 
+    def test_sd_supported_params_v21(self):
+        """Test that the unsupported SD parameters are removed for version < 2.2."""
+        self._create_pes('2.1')
+        sd = ProfileElementSD(pe_sequence = self.pes)
+        sd.decoded['openPersoData'] = b'\x01\x02'
+        sd.decoded['catTpParameters'] = b'\x03\x04'
+        self.pes.append(sd)
+        sd._pre_encode()
+        # They are removed, because not supported.
+        self.assertNotIn('openPersoData', sd.decoded)
+        self.assertNotIn('catTpParameters', sd.decoded)
+
+    def test_sd_supported_params_v22(self):
+        """Test that the unsupported SD parameters are not removed for version >= 2.2."""
+        self._create_pes('2.2')
+        sd = ProfileElementSD(pe_sequence = self.pes)
+        sd.decoded['openPersoData'] = b'\x01\x02'
+        sd.decoded['catTpParameters'] = b'\x03\x04'
+        self.pes.append(sd)
+        sd._pre_encode()
+        # They are not removed, because supported.
+        self.assertEqual(sd.decoded['openPersoData'], b'\x01\x02')
+        self.assertEqual(sd.decoded['catTpParameters'], b'\x03\x04')
+
 
 class OidTest(unittest.TestCase):
     def test_cmp(self):
