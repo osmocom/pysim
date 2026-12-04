@@ -22,6 +22,7 @@ import os
 from typing import Tuple, List, Optional, Dict, Union
 from collections import OrderedDict
 from difflib import Match
+from packaging.version import Version
 
 import asn1tools
 import zipfile
@@ -220,10 +221,10 @@ class File:
         saip_version = self.pe.pe_sequence.saip_version if self.pe.pe_sequence is not None else None
         return saip_version;
 
-    @staticmethod
-    def _encode_file_size(size: int) -> bytes:
+    def _encode_file_size(self, size: int) -> bytes:
         """Encode the integer file size into bytes, as needed by the asn1tools encoder."""
-        if False: # TODO: some way to know for which version of SAIP we should encode
+        saip_version = self.saip_version;
+        if saip_version is not None and Version(saip_version) <= Version('2.0'):
             # A V2.0 eUICC may expect file size to be encoded on at least 2 bytes, as specified in
             # ETSI TS 102 222 [102 222], and may reject the encoding without the leading byte.
             return size.to_bytes(2, 'big')
