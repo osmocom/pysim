@@ -1393,10 +1393,6 @@ class ProfileElementSD(ProfileElement):
     """Class representing a securityDomain ProfileElement."""
     type = 'securityDomain'
 
-    # TODO: New parameters "openPersoData" and "catTpParameters" have been defined for Security
-    # Domains in v2.2. A V2.0 or V2.1 eUICC may reject these new options; it is hence recommended to
-    # avoid using such parameters in Profiles downloaded to a V2.0 or V2.1 eUICC.
-
     class C9(BER_TLV_IE, tag=0xC9, nested=UiccSdInstallParams):
         pass
 
@@ -1435,6 +1431,15 @@ class ProfileElementSD(ProfileElement):
         self.keys = [SecurityDomainKey.from_saip_dict(x) for x in self.decoded.get('keyList', [])]
 
     def _pre_encode(self):
+        # New parameters "openPersoData" and "catTpParameters" have been defined for Security
+        # Domains in v2.2. A V2.0 or V2.1 eUICC may reject these new options; it is hence recommended to
+        # avoid using such parameters in Profiles downloaded to a V2.0 or V2.1 eUICC.
+        saip_version = self.pe_sequence.saip_version if self.pe_sequence is not None else None
+        if saip_version is not None and Version(saip_version) <= Version('2.1'):
+            for opt in ('openPersoData', 'catTpParameters'):
+                if opt in self.decoded:
+                    logger.warning("%s: removing '%s' (unsupported in SAIP <= 2.1).", self, opt)
+                    self.decoded.pop(opt)
         if self.keys:
             self.decoded['keyList'] = [x.to_saip_dict() for x in self.keys]
         else:
