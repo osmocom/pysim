@@ -25,8 +25,10 @@ from typing import List, Tuple, Generator, Optional
 from construct.core import StreamError
 from osmocom.tlv import camel_to_snake
 from osmocom.utils import hexstr, rpad, h2b, b2h
+from osmocom.construct import PlmnAdapter, Bytes
 from pySim.utils import enc_iccid, dec_iccid, enc_imsi, dec_imsi, sanitize_iccid
 from pySim.ts_31_102 import EF_AD, EF_UST, EF_Routing_Indicator, EF_SUCI_Calc_Info
+from pySim.ts_31_102 import EF_EHPLMNPI
 from pySim.ts_51_011 import EF_SMSP
 from pySim.esim.saip import param_source
 from pySim.esim.saip import ProfileElement, ProfileElementSD, ProfileElementSequence
@@ -1217,6 +1219,20 @@ class EfUstServiceParam(EnumParam):
             except:
                 pass
 
+class EhplmnActive(EfUstServiceParam):
+    """EF-UST service nr 71: Equivalent HPLMN."""
+    service_idx = 71
+    name = 'EHPLMN-active'
+    value_map = { 'inactive': False, 'active': True }
+    example_input = 'active'
+
+class EhplmnPiActive(EfUstServiceParam):
+    """EF-UST service nr 73: EHPLMN Presentation Indication."""
+    service_idx = 73
+    name = 'EHPLMNPI-active'
+    value_map = { 'inactive': False, 'active': True }
+    example_input = 'active'
+
 class SuciActive(EfUstServiceParam):
     """EF-UST service nr 124: enable or disable the SUCI service."""
     service_idx = 124
@@ -1431,3 +1447,110 @@ class EuiccMandatoryServiceProfileB(EuiccMandatoryServiceParam):
     5G-SUCI-CalcInfo-USIM."""
     name = '5G-eUICC-profile-b-p256'
     service_name = 'profile-b-p256'
+
+class Ehplmn(ConfigurableParameter):
+    """Equivalent HPLMN: list of PLMN in the form 001-01 or 001-001, separated by a comma.
+    The usage of EHPLMN is defined in 3GPP TS 23.122.
+    See also personalization.EhplmnActive."""
+
+    name = 'EHPLMN'
+    allow_chars = '0123456789-, '
+    strip_chars = ' \t\r\n'
+    example_input = '001-01, 002-002'
+    default_source = param_source.ConstantSource
+
+    re_plmn = re.compile(r'[0-9]{3}-[0-9]{2,3}')
+    plmn_coder = PlmnAdapter(Bytes(3))
+
+    @classmethod
+    def validate_val(cls, val):
+        val = super().validate_val(val)
+
+        plmn_list_str = [p.strip() for p in val.split(',')]
+        for plmn in plmn_list_str:
+            if cls.re_plmn.fullmatch(plmn) is None:
+                raise ValueError(f"Not a valid PLMN of the form 123-456: {plmn!r}")
+
+        plmn_list_encoded = b''.join(Ehplmn.plmn_coder.build(p) for p in plmn_list_str)
+        return plmn_list_encoded
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        """val must be a bytes object of length N*3, containing valid PLMNs as per plmn_encode()."""
+        plmn_list_encoded = val
+
+        for pe in pes.get_pes_for_type('opt-usim'):
+            f = pe.files['ef-ehplmn']
+            f.body = plmn_list_encoded
+            pe.file2pe(f)
+
+    @staticmethod
+    def plmn_decode_list(plmn_bytes):
+        if not plmn_bytes:
+            return None
+        if (len(plmn_bytes) % 3) != 0:
+            raise ValueError(f"Invalid length for encoded PLMN list, expecting muliple of 3: {len(plmn_bytes)}")
+        plmn_list_encoded = [plmn_bytes[i:i + 3] for i in range(0, len(plmn_bytes), 3)]
+        empty_plmn = bytes.fromhex('ffffff')
+        plmn_list_encoded = [plmn_bytes for plmn_bytes in plmn_list_encoded if plmn_bytes != empty_plmn]
+        plmn_list_str = ', '.join(Ehplmn.plmn_coder.parse(plmn_bytes) for plmn_bytes in plmn_list_encoded)
+        return plmn_list_str
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        for pe in pes.get_pes_for_type('opt-usim'):
+            try:
+                f_ehmpln = pe.files.get('ef-ehplmn')
+                if f_ehmpln is None:
+                    continue
+                plmn_list_str = cls.plmn_decode_list(f_ehmpln.body) or ""
+                yield { cls.name: plmn_list_str }
+            except (ValueError, KeyError, TypeError):
+                pass
+
+
+class EhplmnPi(EnumParam):
+    """EHPLMN Presentation Indication:
+    Tells the Mobile Equipment how to present the available EHPLMN(s).
+    The usage of EHPLMN is defined in 3GPP TS 23.122.
+    See also personalization.Ehplmn."""
+
+    name = 'EHPLMNPI'
+    value_map = {
+        "no-preference" : "no_preference",
+        "highest-prio" : "display_highest_prio_only",
+        "all" : "display_all",
+    }
+    default_source = param_source.ConstantSource
+    example_input = "no-preference"
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        """val must be one of cls.value_map.values()"""
+
+        ef = EF_EHPLMNPI()
+        body = ef.encode_bin( { "presentation_ind": val } )
+
+        for pe in pes.get_pes_for_type('opt-usim'):
+            f = pe.files['ef-ehplmnpi']
+            f.body = body
+            pe.file2pe(f)
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        for pe in pes.get_pes_for_type('opt-usim'):
+            try:
+                f = pe.files.get('ef-ehplmnpi')
+                if f is None:
+                    continue
+
+                ef = EF_EHPLMNPI()
+                d = ef.decode_bin(f.body)
+                if not d:
+                    continue
+                val = d.get("presentation_ind")
+                if not val:
+                    continue
+                yield { cls.name: cls.map_val_to_name(val) }
+            except (ValueError, KeyError, TypeError):
+                pass

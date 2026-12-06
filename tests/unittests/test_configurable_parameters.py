@@ -23,7 +23,7 @@ import sys
 import unittest
 import json
 from importlib import resources
-from osmocom.utils import hexstr
+from osmocom.utils import hexstr, h2b
 from pySim.esim.saip import ProfileElementSequence
 import pySim.esim.saip.personalization as p13n
 import smdpp_data.upp
@@ -358,6 +358,36 @@ class ConfigurableParameterTest(unittest.TestCase):
                       expect_clean_val=sucici,
                       expect_val={'5G-SUCI-CalcInfo-USIM': json.dumps(sucici)}),
 
+            Paramtest(param_cls=p13n.Ehplmn, val='001-01',
+                      expect_clean_val=b'\x00\xf1\x10',
+                      expect_val={'EHPLMN': '001-01'}),
+            Paramtest(param_cls=p13n.Ehplmn, val='123-456, 987-02',
+                      expect_clean_val=bytes(h2b("216354" "89f720")),
+                      expect_val={'EHPLMN': '123-456, 987-02'}),
+
+            Paramtest(param_cls=p13n.EhplmnActive, val='active',
+                      expect_clean_val=True,
+                      expect_val={'EHPLMN-active': 'active'}),
+            Paramtest(param_cls=p13n.EhplmnActive, val='inactive',
+                      expect_clean_val=False,
+                      expect_val={'EHPLMN-active': 'inactive'}),
+
+            Paramtest(param_cls=p13n.EhplmnPi, val='no-preference',
+                      expect_clean_val='no_preference',
+                      expect_val={'EHPLMNPI': 'no-preference'}),
+            Paramtest(param_cls=p13n.EhplmnPi, val='highest-prio',
+                      expect_clean_val='display_highest_prio_only',
+                      expect_val={'EHPLMNPI': 'highest-prio'}),
+            Paramtest(param_cls=p13n.EhplmnPi, val='all',
+                      expect_clean_val='display_all',
+                      expect_val={'EHPLMNPI': 'all'}),
+
+            Paramtest(param_cls=p13n.EhplmnPiActive, val='active',
+                      expect_clean_val=True,
+                      expect_val={'EHPLMNPI-active': 'active'}),
+            Paramtest(param_cls=p13n.EhplmnPiActive, val='inactive',
+                      expect_clean_val=False,
+                      expect_val={'EHPLMNPI-active': 'inactive'}),
         ])
 
         Paramtest.iff_present_default = False
