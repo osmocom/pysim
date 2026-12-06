@@ -289,6 +289,51 @@ skip: SAIP2.1_gfmsuci.der SuciCalcInfoUsim(val='{"prot_scheme_id_list": [{"prior
   previous value: []
   skipping, param not in template.
 
+ok: SAIP2.1_gfmsuci.der Ehplmn(val='001-01':str)
+  clean_val=b'\x00\xf1\x10':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '001-01'}:{str}
+
+ok: SAIP2.1_gfmsuci.der Ehplmn(val='123-456, 987-02':str)
+  clean_val=b'!cT\x89\xf7 ':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '123-456, 987-02'}:{str}
+
+ok: SAIP2.1_gfmsuci.der EhplmnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['inactive']
+  read_back_val={'EHPLMN-active': 'active'}:{str}
+
+ok: SAIP2.1_gfmsuci.der EhplmnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['inactive']
+  read_back_val={'EHPLMN-active': 'inactive'}:{str}
+
+skip: SAIP2.1_gfmsuci.der EhplmnPi(val='no-preference':str)
+  clean_val='no_preference':str
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der EhplmnPi(val='highest-prio':str)
+  clean_val='display_highest_prio_only':str
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der EhplmnPi(val='all':str)
+  clean_val='display_all':str
+  previous value: []
+  skipping, param not in template.
+
+ok: SAIP2.1_gfmsuci.der EhplmnPiActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['inactive']
+  read_back_val={'EHPLMNPI-active': 'active'}:{str}
+
+ok: SAIP2.1_gfmsuci.der EhplmnPiActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['inactive']
+  read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
+
 ok: SAIP2.1_gfmsuci.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -1239,6 +1284,51 @@ skip: TS48v5_SAIP2.1A_NoBERTLV.der SuciCalcInfoUsim(val='{"prot_scheme_id_list":
   previous value: []
   skipping, param not in template.
 
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Ehplmn(val='001-01':str)
+  clean_val=b'\x00\xf1\x10':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '001-01'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Ehplmn(val='123-456, 987-02':str)
+  clean_val=b'!cT\x89\xf7 ':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '123-456, 987-02'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'EHPLMN-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'EHPLMN-active': 'inactive'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPi(val='no-preference':str)
+  clean_val='no_preference':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'no-preference'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPi(val='highest-prio':str)
+  clean_val='display_highest_prio_only':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'highest-prio'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPi(val='all':str)
+  clean_val='display_all':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'all'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPiActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'EHPLMNPI-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPiActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
+
 ok: TS48v5_SAIP2.1A_NoBERTLV.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -2188,6 +2278,51 @@ ok: TS48v5_SAIP2.3_BERTLV_SUCI.der SuciCalcInfoUsim(val='{"prot_scheme_id_list":
   clean_val={'prot_scheme_id_list': [{'priority': 0, 'identifier': 2, 'key_index': 1}, {'priority': 1, 'identifier': 1, 'key_index': 2}], 'hnet_pubkey_list': [{'hnet_pubkey_identifier': 27, 'hnet_pubkey': '0472da71976234ce833a6907425867b82e074d44ef907dfb4b3e21c1c2256ebcd15a7ded52fcbb097a4ed250e036c7b9c8c7004c4eedc4f068cd7bf8d3f900e3b4'}, {'hnet_pubkey_identifier': 30, 'hnet_pubkey': '5a8d38864820197c3394b92613b20b91633cbd897119273bf8e4a6f4eec0a650'}]}:{list, list}
   previous value: ['{"prot_scheme_id_list": [{"priority": 0, "identifier": 0, "key_index": 0}], "hnet_pubkey_list": []}']
   read_back_val={'5G-SUCI-CalcInfo-USIM': '{"prot_scheme_id_list": [{"priority": 0, "identifier": 2, "key_index": 1}, {"priority": 1, "identifier": 1, "key_index": 2}], "hnet_pubkey_list": [{"hnet_pubkey_identifier": 27, "hnet_pubkey": "0472da71976234ce833a6907425867b82e074d44ef907dfb4b3e21c1c2256ebcd15a7ded52fcbb097a4ed250e036c7b9c8c7004c4eedc4f068cd7bf8d3f900e3b4"}, {"hnet_pubkey_identifier": 30, "hnet_pubkey": "5a8d38864820197c3394b92613b20b91633cbd897119273bf8e4a6f4eec0a650"}]}'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Ehplmn(val='001-01':str)
+  clean_val=b'\x00\xf1\x10':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '001-01'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Ehplmn(val='123-456, 987-02':str)
+  clean_val=b'!cT\x89\xf7 ':bytes
+  previous value: ['']
+  read_back_val={'EHPLMN': '123-456, 987-02'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'EHPLMN-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'EHPLMN-active': 'inactive'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPi(val='no-preference':str)
+  clean_val='no_preference':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'no-preference'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPi(val='highest-prio':str)
+  clean_val='display_highest_prio_only':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'highest-prio'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPi(val='all':str)
+  clean_val='display_all':str
+  previous value: ['no-preference']
+  read_back_val={'EHPLMNPI': 'all'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPiActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'EHPLMNPI-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPiActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
 
 ok: TS48v5_SAIP2.3_BERTLV_SUCI.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
