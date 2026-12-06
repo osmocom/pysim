@@ -334,6 +334,86 @@ ok: SAIP2.1_gfmsuci.der EhplmnPiActive(val='inactive':str)
   previous value: ['inactive']
   read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
 
+skip: SAIP2.1_gfmsuci.der Pnn(val='Yoyodyne, Inc.; Yd':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='Dynacorp':str)
+  clean_val=b'C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='Yoyodyne, Inc.; Yd\nDynacorp':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='Yoyodyne, Inc.':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc."}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytearray
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytearray
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932430880c4bc3b3c7ecbe1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601430880C4BC3B3C7ECBE1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='':str)
+  clean_val=b'':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Pnn(val='[]':str)
+  clean_val=b'':bytes
+  previous value: []
+  skipping, param not in template.
+
+ok: SAIP2.1_gfmsuci.der PnnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['inactive']
+  read_back_val={'PNN-active': 'active'}:{str}
+
+ok: SAIP2.1_gfmsuci.der PnnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['inactive']
+  read_back_val={'PNN-active': 'inactive'}:{str}
+
 ok: SAIP2.1_gfmsuci.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -1329,6 +1409,86 @@ ok: TS48v5_SAIP2.1A_NoBERTLV.der EhplmnPiActive(val='inactive':str)
   previous value: ['active']
   read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
 
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='Yoyodyne, Inc.; Yd':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='Dynacorp':str)
+  clean_val=b'C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='Yoyodyne, Inc.; Yd\nDynacorp':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='Yoyodyne, Inc.':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc."}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932430880c4bc3b3c7ecbe1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601430880C4BC3B3C7ECBE1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Pnn(val='[]':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der PnnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'PNN-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der PnnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'PNN-active': 'inactive'}:{str}
+
 ok: TS48v5_SAIP2.1A_NoBERTLV.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -2323,6 +2483,86 @@ ok: TS48v5_SAIP2.3_BERTLV_SUCI.der EhplmnPiActive(val='inactive':str)
   clean_val=False:bool
   previous value: ['active']
   read_back_val={'EHPLMNPI-active': 'inactive'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='Yoyodyne, Inc.; Yd':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='Dynacorp':str)
+  clean_val=b'C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='Yoyodyne, Inc.; Yd\nDynacorp':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='Yoyodyne, Inc.':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='[{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='{"full_name_for_network": "Yoyodyne, Inc."}':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932430880c4bc3b3c7ecbe1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01E\x03\x82Y2C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='430E86D977FE4DCEBBCB2C50D23D7601430880C4BC3B3C7ECBE1':str)
+  clean_val=b'C\x0e\x86\xd9w\xfeM\xce\xbb\xcb,P\xd2=v\x01C\x08\x80\xc4\xbc;<~\xcb\xe1':bytearray
+  previous value: ['[]']
+  read_back_val={'PNN': '[{"full_name_for_network": "Yoyodyne, Inc."}, {"full_name_for_network": "Dynacorp"}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Pnn(val='[]':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'PNN': '[]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der PnnActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'PNN-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der PnnActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'PNN-active': 'inactive'}:{str}
 
 ok: TS48v5_SAIP2.3_BERTLV_SUCI.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes

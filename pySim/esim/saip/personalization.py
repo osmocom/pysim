@@ -23,12 +23,12 @@ import json
 from typing import List, Tuple, Generator, Optional
 
 from construct.core import StreamError
-from osmocom.tlv import camel_to_snake
-from osmocom.utils import hexstr, rpad, h2b, b2h
+from osmocom.tlv import camel_to_snake, bertlv_to_str
+from osmocom.utils import hexstr, rpad, h2b, b2h, is_hex
 from osmocom.construct import PlmnAdapter, Bytes
 from pySim.utils import enc_iccid, dec_iccid, enc_imsi, dec_imsi, sanitize_iccid
 from pySim.ts_31_102 import EF_AD, EF_UST, EF_Routing_Indicator, EF_SUCI_Calc_Info
-from pySim.ts_31_102 import EF_EHPLMNPI
+from pySim.ts_31_102 import EF_EHPLMNPI, EF_PNN
 from pySim.ts_51_011 import EF_SMSP
 from pySim.esim.saip import param_source
 from pySim.esim.saip import ProfileElement, ProfileElementSD, ProfileElementSequence
@@ -1561,3 +1561,178 @@ class EhplmnPi(EnumParam):
                 yield { cls.name: cls.map_val_to_name(val) }
             except (ValueError, KeyError, TypeError):
                 pass
+
+class Pnn(ConfigurableParameter):
+    """PLMN Network Name as in section 10.3.4.1 of 3GPP TS 51.011.
+    Enter a "Full name for network", optionally followed by a "Short name for network".
+    These input values are accepted:
+
+    - hexadecimal string of binary encoded PNN starting with the Full Name For Network IEI ('43').
+    - json dict of the form '{ "full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd" }'
+      where the "short_name_for_network" entry can be omitted.
+    - json list of the form '[{ "full_name_for_network": "Yoyodyne Inc." }, {"short_name_for_network": "Yd" }]'
+      where the "short_name_for_network" entry can be omitted.
+    - a string with Full Name and Short Name separated by a semicolon (strips spaces). For example "Yoyodyne, Inc.; Yd",
+      one entry per line.
+    """
+    name = 'PNN'
+    default_source = param_source.ConstantSource
+    allow_types = (str,)
+    example_input = 'Yoyodyne Inc'
+    typical_input_len = 80
+
+    FULL_NAME = "full_name_for_network"
+    SHORT_NAME = "short_name_for_network"
+
+    @staticmethod
+    def parse_val(val) -> bytes|list:
+        """Take various input forms and return either as [] tuples or encoded bytes."""
+        if not val:
+            return []
+
+        if isinstance(val, bytearray):
+            return bytes(val)
+
+        if isinstance(val, bytes):
+            return val
+
+        if isinstance(val, str):
+            val = val.strip()
+
+            # attempt decoding as BER hexstring
+            try:
+                nospaces = ''.join(c for c in val if not c.isspace())
+                pnn_encoded = h2b(nospaces)
+                # validate BER structure
+                bertlv_to_str(pnn_encoded)
+                if pnn_encoded[0] == 0x43:
+                    return pnn_encoded
+            except ValueError, TypeError:
+                pass
+
+            # attempt decoding from JSON
+            pnn_tuples = None
+
+            if val.startswith('{') or val.startswith('['):
+                # parse from json dict or list
+                l = None
+                try:
+                    l = json.loads(val)
+                except json.decoder.JSONDecodeError as e:
+                    raise ValueError(f"Cannot parse PNN: {e}") from e
+
+                if not l:
+                    # set to empty
+                    return []
+
+                # bring into the form [{"key": "val"}, {"key": "val"}]
+                if isinstance(l, dict):
+                    l = [l]
+                if not isinstance(l, list):
+                    raise ValueError(f"Expected a list, not {type(l)}")
+                l2 = []
+                for d in l:
+                    if not isinstance(d, dict):
+                        raise ValueError(f"Expected dict entries, not {type(d)}");
+                    full_name = d.pop(Pnn.FULL_NAME, None)
+                    if full_name:
+                        l2.append({Pnn.FULL_NAME: full_name})
+                    short_name = d.pop(Pnn.SHORT_NAME, None)
+                    if short_name:
+                        l2.append({Pnn.SHORT_NAME: short_name})
+
+                    # d should now be empty, because we popped all the allowed keys.
+                    if d:
+                        raise ValueError(f"Cannot parse PNN: unknown value: {d!r}")
+
+                    l = l2
+
+                # validate list structure
+                i = 0
+                while i < len(l):
+                    item = l[i]
+                    if not isinstance(item, dict):
+                        raise ValueError(f"Expected dict entries, not {type(item)}");
+                    if len(item) != 1 or set(item.keys()) != set((Pnn.FULL_NAME, )):
+                        raise ValueError('Expected dict of {"full_name_for_network": "value"},' f" not {item!r}")
+                    i += 1
+                    if i >= len(l):
+                        break
+                    # a single SHORT_NAME can follow a FULL_NAME
+                    item = l[i]
+                    if isinstance(item, dict) and len(item) == 1 and set(item.keys()) == set((Pnn.SHORT_NAME,)):
+                        i += 1
+
+                return l
+
+            # else,
+            # parse from simplistic semicolon separated string
+            pnn_tuples = []
+            entries = val.split('\n')
+            for entry in entries:
+                entry = entry.strip()
+                if not entry:
+                    continue
+                parts = entry.split(';')
+                if len(parts) > 2:
+                    raise ValueError(f"PNN: Only one semicolon is allowed in {val!r}")
+                part_val = parts[0].strip()
+                if not part_val:
+                    raise ValueError("PNN: Full name for network cannot be empty")
+                pnn_tuples.append({Pnn.FULL_NAME: part_val})
+                if len(parts) >= 2:
+                    part_val = parts[1].strip()
+                    if part_val:
+                        pnn_tuples.append({Pnn.SHORT_NAME: parts[1].strip()})
+            return pnn_tuples
+
+    @classmethod
+    def validate_val(cls, val):
+        val = super().validate_val(val)
+        val = cls.parse_val(val)
+
+        pnn_encoded = None
+        if isinstance(val, list):
+            pnn_tuples = val
+            ef = EF_PNN()
+            pnn_encoded = ef.encode_record_bin(pnn_tuples, 1)
+        else:
+            pnn_encoded = val
+
+        assert isinstance(pnn_encoded, (bytes, bytearray))
+
+        return pnn_encoded
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        pnn_encoded = val
+        if isinstance(pnn_encoded, bytearray):
+            pnn_encoded = bytes(pnn_encoded)
+        if not isinstance(pnn_encoded, bytes):
+            raise ValueError("Invalid value for Pnn().apply_val() -- always pass a return value of .validate_val():"
+                             f" {pnn_encoded!r}")
+
+        for pe in pes.get_pes_for_type("opt-usim"):
+            f = pe.files.get("ef-pnn", None)
+            if not f:
+                continue
+            f.body = pnn_encoded
+            pe.file2pe(f)
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        for pe in pes.get_pes_for_type("opt-usim"):
+            f = pe.files.get("ef-pnn", None)
+            if not f:
+                continue
+            ef = EF_PNN()
+            pnn = ef.decode_record_bin(f.body, 1)
+
+            yield { cls.name: json.dumps(pnn) }
+
+class PnnActive(EfUstServiceParam):
+    """EF-UST service nr 45: PLMN Network Name."""
+    service_idx = 45
+    name = 'PNN-active'
+    value_map = { 'inactive': False, 'active': True }
+    example_input = 'active'
