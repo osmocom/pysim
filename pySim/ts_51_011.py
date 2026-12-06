@@ -945,7 +945,7 @@ class EF_CFIS(LinFixedEF):
                                  'cap_conf_id'/Int8ub,
                                  ext_name/Int8ub)
 
-# TS 51.011 Section 4.2.58
+# TS 51.011 Section 10.3.41
 class EF_PNN(LinFixedEF):
     _test_de_encode = [
         ('430a82d432bbbc7eb75de432450a82d432bbbc7eb75de432',
