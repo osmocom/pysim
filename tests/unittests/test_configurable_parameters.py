@@ -388,6 +388,119 @@ class ConfigurableParameterTest(unittest.TestCase):
             Paramtest(param_cls=p13n.EhplmnPiActive, val='inactive',
                       expect_clean_val=False,
                       expect_val={'EHPLMNPI-active': 'inactive'}),
+
+            Paramtest(param_cls=p13n.Pnn, val="Yoyodyne, Inc.; Yd",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn, val="Dynacorp",
+                      expect_clean_val=bytes.fromhex('430880c4bc3b3c7ecbe1'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Dynacorp"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn, val="Yoyodyne, Inc.; Yd\nDynacorp",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932' '430880c4bc3b3c7ecbe1'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"},'
+                        ' {"full_name_for_network": "Dynacorp"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn, val="Yoyodyne, Inc.",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d7601'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn,
+                      val='{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"}',
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn,
+                      val=('[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"},'
+                           ' {"full_name_for_network": "Dynacorp"}]'),
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932' '430880c4bc3b3c7ecbe1'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"},'
+                        ' {"full_name_for_network": "Dynacorp"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn,
+                      val=('[{"full_name_for_network": "Yoyodyne, Inc.", "short_name_for_network": "Yd"},'
+                           ' {"full_name_for_network": "Dynacorp"}]'),
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932' '430880c4bc3b3c7ecbe1'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"},'
+                        ' {"full_name_for_network": "Dynacorp"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn,
+                      val='{"full_name_for_network": "Yoyodyne, Inc."}',
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d7601'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn,
+                      val="\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn,
+                      val="430E86D977FE4DCEBBCB2C50D23D7601",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d7601'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn,
+                      val="\t430e 86d9 77fe 4dce \n\t bbcb 2c50 d23d 7601\n4503825932430880c4bc3b3c7ecbe1",
+                      expect_clean_val=bytes.fromhex('430e86d977fe4dcebbcb2c50d23d76014503825932' '430880c4bc3b3c7ecbe1'),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."}, {"short_name_for_network": "Yd"},'
+                        ' {"full_name_for_network": "Dynacorp"}]'},
+                        ),
+            Paramtest(param_cls=p13n.Pnn,
+                      val="430E86D977FE4DCEBBCB2C50D23D7601430880C4BC3B3C7ECBE1",
+                      expect_clean_val=bytes.fromhex("430E86D977FE4DCEBBCB2C50D23D7601430880C4BC3B3C7ECBE1"),
+                      expect_val={
+                        'PNN':
+                        '[{"full_name_for_network": "Yoyodyne, Inc."},'
+                        ' {"full_name_for_network": "Dynacorp"}]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn,
+                      val="",
+                      expect_clean_val=None,
+                      expect_val={ 'PNN': '[]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Pnn,
+                      val="[]",
+                      expect_clean_val=None,
+                      expect_val={
+                        'PNN': '[]'},
+                        ),
+
+            Paramtest(param_cls=p13n.PnnActive, val='active',
+                      expect_clean_val=True,
+                      expect_val={'PNN-active': 'active'}),
+            Paramtest(param_cls=p13n.PnnActive, val='inactive',
+                      expect_clean_val=False,
+                      expect_val={'PNN-active': 'inactive'}),
         ])
 
         Paramtest.iff_present_default = False
