@@ -1153,8 +1153,11 @@ class SaipSpecVersion(object, metaclass=SaipSpecVersionMeta):
 
     @staticmethod
     def latest_version_for(base_version: str) -> Optional[str]:
+        print("wir wollen:", str)
         candidates = [ c.version for c in all_subclasses(SaipSpecVersion)
                        if c.version and (c.version == base_version or c.version.startswith(base_version + '.')) ]
+        print("kandidaten:", candidates)
+        print("max:", max(candidates))
         return max(candidates, key=Version) if candidates else None
 
 
