@@ -2482,7 +2482,6 @@ class ProfileElementSequence:
         """Return the ProfileElement class that can contain a file with given path."""
         naa = ProfileElementSequence.naa_for_path(path)
         if naa:
-            # TODO: find specific PE within Naa
             for pet_name in naa.pe_types:
                 pe_cls = ProfileElement.class_for_petype(pet_name)
                 ft = pe_cls().file_template_for_path(path.relative_to_mf(), adf='ADF.'+naa.name.upper())
@@ -2511,22 +2510,70 @@ class ProfileElementSequence:
                 return ProfileElementTelecom, ft
         return ProfileElementGFM, None
 
+    def _anchor_for_path(self, pe_type: str, path: Path) -> ProfileElement:
+        """Find the PE directly after which a new PE of `pe_type` for `path` must be inserted."""
+        hdr = self.get_pe_for_type('header')
+        assert hdr is not None, "PE Sequence must have a header PE"
+        # The 'mf' must be inserted after 'header'.
+        if pe_type == 'mf':
+            return hdr
+        # The 'cd' must be inserted after 'mf' or 'header'
+        if pe_type == 'cd':
+            return self.get_pe_for_type('mf') or hdr
+        # The 'telecom' must be inserted after 'cd' or 'mf' or 'header'
+        if pe_type == 'telecom':
+            return self.get_pe_for_type('cd') or self.get_pe_for_type('mf') or hdr
+        # If the path is inside an NAA, it must be inserted after that base NAA.
+        naa = self.naa_for_path(path)
+        if naa and pe_type != naa.name:
+            base_pe = self.get_pe_for_type(naa.name)
+            if not base_pe:
+                raise ValueError(f"Cannot insert '{pe_type}' without preceding '{naa.name}' PE")
+            if pe_type == 'genericFileManagement':
+                return self.pes_by_naa[naa.name][-1][-1]
+            return base_pe
+        # A GFM below DF.TELECOM or DF.CD or MF must be inserted after it.
+        if pe_type == 'genericFileManagement':
+            rel = path.relative_to_mf()
+            top_df = rel[0] if len(rel) > 0 else None
+            df_map = {'DF.TELECOM': 'telecom', 'DF.CD': 'cd'}
+            target = df_map.get(top_df, 'mf')
+            anchor = self.get_pe_for_type(target)
+            if not anchor:
+                raise ValueError(f"Cannot insert 'genericFileManagement' without preceding '{target}' PE")
+            return anchor
+        # Anything else afterwards but before 'securityDomain' or 'application' or 'rfm' or 'end'.
+        tail_types = {'securityDomain', 'application', 'rfm', 'end'}
+        before_tail = [p for p in self.pe_list if p.type not in tail_types]
+        return before_tail[-1]
+
     def pe_for_path(self, path: Path) -> Tuple[Optional[ProfileElement], Optional[templates.FileTemplate]]:
         """Return the ProfileElement instance that can contain a file with matching path. This will
         either be an existing PE within the sequence, or it will be a newly-allocated PE that is
         inserted into the sequence."""
         pe_class, ft = ProfileElementSequence.peclass_for_path(path)
         logger.debug("peclass_for_path(%s): %s, %s" % (path, pe_class, repr(ft)))
-        if not pe_class:
-            raise NotImplementedError('No support for GenericFileManagement yet')
+        if pe_class is ProfileElementGFM:
+            anchor = self._anchor_for_path('genericFileManagement', path)
+            # Check for if we already have a GMF, so we just re-use it. (In case of an NAA as anchor.)
+            if isinstance(anchor, ProfileElementGFM):
+                return anchor, ft
+            # If the anchor is outside an NAA, check for next PE beeing a GFM and re-use that in case.
+            idx = self.get_index_by_pe(anchor) + 1
+            if idx < len(self.pe_list) and isinstance(self.pe_list[idx], ProfileElementGFM):
+                return self.pe_list[idx], ft
+            # Create a new GFM.
+            pe = ProfileElementGFM(pe_sequence=self)
+            self.insert_after_pe(anchor, pe)
+            return pe, ft
         # check if we already have an instance
         # TODO: this assumes we only have one instance of each PE; exception will be raised if not
         pe = self.get_pe_for_type(pe_class.type)
         if not pe:
-            # create a new instance
+            # Create a new instance.
             pe = pe_class(pe_sequence=self)
-            # FIXME: add it at the right location in the pe_sequence
-            self.append(pe)
+            anchor = self._anchor_for_path(pe.type, path)
+            self.insert_after_pe(anchor, pe)
         return pe, ft
 
     def add_file_at_path(self, path: Path, l: List):

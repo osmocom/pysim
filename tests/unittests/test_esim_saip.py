@@ -610,6 +610,66 @@ class VersionSubstitutionTest(unittest.TestCase):
         aka_v22_32._pre_encode()
 
 
+class PeAddTest(unittest.TestCase):
+    def test_pe_for_path_mf(self):
+        """Test that standalone PEs are inserts between header and end."""
+        cases = [
+            (Path(['MF']), 'mf'),
+            (Path(['MF', 'DF.CD']), 'cd'),
+            (Path(['MF', 'DF.TELECOM']), 'telecom'),
+            (Path(['MF', 'ADF.USIM']), 'usim'),
+            (Path(['MF', 'ADF.ISIM']), 'isim'),
+            (Path(['MF', 'ADF.CSIM']), 'csim'),
+        ]
+        for path, expected_type in cases:
+            with self.subTest(path=str(path)):
+                pes = ProfileElementSequence()
+                pes.add_hdr_and_end()
+                pes.pe_for_path(path)
+                self.assertEqual([pe.type for pe in pes.pe_list], ['header', expected_type, 'end'])
+
+    def test_pe_for_path_ordering(self):
+        """Test ordering and parent dependencies for pe_for_path."""
+        pes = ProfileElementSequence()
+        pes.add_hdr_and_end()
+        pes.pe_for_path(Path(['MF', 'ADF.USIM']))
+        pes.pe_for_path(Path(['MF', 'ADF.USIM', 'EF.MSISDN'])) # 'opt-usim'
+        pes.pe_for_path(Path(['MF', 'ADF.USIM', 'EF.Custom'])) # GFM after 'opt-usim'
+        pes.pe_for_path(Path(['MF', 'ADF.USIM', 'EF.Custom2'])) # reuse GFM
+        pes.pe_for_path(Path(['MF', 'DF.TELECOM']))
+        pes.pe_for_path(Path(['MF', 'DF.CD']))
+        pes.pe_for_path(Path(['MF']))
+        pes.pe_for_path(Path(['MF', 'EF.Custom'])) # GFM before 'end'
+        self.assertEqual([pe.type for pe in pes.pe_list], [
+            'header',
+            'mf',
+            'genericFileManagement',
+            'cd',
+            'telecom',
+            'usim',
+            'opt-usim',
+            'genericFileManagement',
+            'end',
+        ])
+
+    def test_pe_for_path_dependencies(self):
+        """Test parent dependencies for pe_for_path."""
+        error_paths = [
+            Path(['MF', 'EF.Custom']), # GFM under MF without 'mf'
+            Path(['MF', 'DF.TELECOM', 'EF.Custom']), # GFM under DF.TELECOM without 'telecom'
+            Path(['MF', 'DF.CD', 'EF.Custom']), # GFM under DF.CD without 'cd'
+            Path(['MF', 'ADF.USIM', 'EF.MSISDN']), # 'opt-usim' without 'usim'
+            Path(['MF', 'ADF.USIM', 'EF.Custom']), # GFM under ADF.USIM without 'usim'
+            Path(['MF', 'ADF.ISIM', 'EF.SMS']), # 'opt-isim' without 'isim'
+        ]
+        for path in error_paths:
+            with self.subTest(path=str(path)):
+                pes = ProfileElementSequence()
+                pes.add_hdr_and_end()
+                with self.assertRaises(ValueError):
+                    pes.pe_for_path(path)
+
+
 class OidTest(unittest.TestCase):
     def test_cmp(self):
         self.assertTrue(oid.OID('1.0') > oid.OID('0.9'))
