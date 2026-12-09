@@ -75,6 +75,7 @@ class ConfigurableParameter(abc.ABC, metaclass=ClassVarMeta):
     min_len: minimum length of an input str; min_len = 4
     max_len: maximum length of an input str; max_len = 8
     allow_len: permit only specific lengths; allow_len = (8, 16, 32)
+    typical_input_len: indicate to UI renderers what size of input field is a good match.
     numeric_base: indicate hex / decimal, if any; numeric_base = None; numeric_base = 10; numeric_base = 16
 
     Subclasses may change the meaning of these by overriding validate_val(), for example that the length counts
@@ -129,6 +130,7 @@ class ConfigurableParameter(abc.ABC, metaclass=ClassVarMeta):
     min_len = None
     max_len = None
     allow_len = None # a list of specific lengths
+    typical_input_len = None
     example_input = None
     default_source = None # a param_source.ParamSource subclass
     numeric_base = None # or 10 or 16
@@ -292,6 +294,8 @@ class ConfigurableParameter(abc.ABC, metaclass=ClassVarMeta):
            May be overridden by subclasses.
            This default implementation returns the maximum allowed value length -- a good fit for most subclasses.
            '''
+        if cls.typical_input_len is not None:
+            return cls.typical_input_len
         l = cls.get_len_range()[1] or 16
         l = min(10*80, l)
         return l
@@ -1277,7 +1281,7 @@ class SuciCalcInfoParameter(ConfigurableParameter):
     name = '5G-SUCI-CalcInfo'
     default_source = param_source.ConstantSource
     allow_types = (str,)
-    max_len = 4096  # to indicate a large input field to UI renderers
+    typical_input_len = 800 # 10 lines
     example_input = '{"prot_scheme_id_list": [], "hnet_pubkey_list": []}'
 
     PE_IN_UE = ("df-5gs", "ef-suci-calc-info")
