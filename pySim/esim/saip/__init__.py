@@ -1121,8 +1121,6 @@ class ProfileElementPuk(ProfileElement):
             return
         # provide some reasonable defaults
         self.decoded['pukCodes'] = []
-        self.add_puk(0x01, b'11111111')
-        self.add_puk(0x81, b'22222222')
 
     def add_puk(self, key_ref: int, puk_value: bytes, max_attempts:int = 10, retries_left:int = 10):
         """Add a PUK to the pukCodes ProfileElement"""
@@ -1152,8 +1150,6 @@ class ProfileElementPin(ProfileElement):
             return
         # provide some reasonable defaults
         self.decoded['pinCodes'] = ('pinconfig', [])
-        self.add_pin(0x01, b'0000\xff\xff\xff\xff', unblock_ref=1, pin_attrib=6)
-        self.add_pin(0x10, b'11111111', pin_attrib=3)
 
     def add_pin(self, key_ref: int, pin_value: bytes, max_attempts : int = 3, retries_left : int = 3,
                 unblock_ref: Optional[int] = None, pin_attrib: int = 7):
@@ -1882,8 +1878,6 @@ class ProfileElementAKA(ProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
-        self.set_milenage(b'\x00'*16, b'\x00'*16)
 
     def _fixup_sqnInit_dec(self) -> None:
         """asn1tools has a bug when working with SEQUENCE OF that have DEFAULT values. Let's work around
@@ -1917,7 +1911,9 @@ class ProfileElementAKA(ProfileElement):
         # previously limited to 128 bits. Raise on error when encoding RES size 32 or 64 in
         # profiles for V2.1 eUICCs.
         algo_config = self.decoded.get('algoConfiguration')
-        if algo_config and algo_config[0] == 'algoParameter':
+        if not algo_config:
+            raise ValueError(f"{self}: Mandatory 'algoConfiguration' missing or empty.")
+        if algo_config[0] == 'algoParameter':
             params = algo_config[1]
             if params.get('algorithmID') == 3 and params.get('algorithmOptions', b'\x00') != b'\x00':
                 saip_version = self.pe_sequence.saip_version if self.pe_sequence is not None else None

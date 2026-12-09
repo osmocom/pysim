@@ -208,9 +208,8 @@ class SaipTest(unittest.TestCase):
     def test_constructor_encode(self):
         """Test that DER-encoding of PE created by "empty" constructor works without raising exception."""
         for cls in [ProfileElementMF, ProfileElementPuk, ProfileElementPin, ProfileElementTelecom,
-                    ProfileElementUSIM, ProfileElementISIM, ProfileElementAKA, ProfileElementSD,
-                    ProfileElementSSD, ProfileElementOptUSIM, ProfileElementOptISIM,
-                    ProfileElementHeader, ProfileElementEnd]:
+                    ProfileElementUSIM, ProfileElementISIM, ProfileElementSD, ProfileElementSSD,
+                    ProfileElementOptUSIM, ProfileElementOptISIM, ProfileElementHeader, ProfileElementEnd]:
             with self.subTest(cls.__name__):
                 pes = ProfileElementSequence()
                 inst = cls()
@@ -222,6 +221,15 @@ class SaipTest(unittest.TestCase):
         with self.subTest(cls.__name__):
                 pes = ProfileElementSequence()
                 inst = cls(inst_aid=b'\x01\x02', sd_aid=b'\x03\x04', tar_list=[b'\x01\x02\x03'])
+                pes.append(inst)
+                pes.to_der()
+
+        # AKA requires 'algoConfiguration'
+        cls = ProfileElementAKA
+        with self.subTest(cls.__name__):
+                pes = ProfileElementSequence()
+                inst = cls()
+                inst.set_milenage(b'\x00'*16, b'\x00'*16)
                 pes.append(inst)
                 pes.to_der()
 
