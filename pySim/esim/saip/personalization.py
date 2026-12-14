@@ -581,13 +581,13 @@ class SmspTpScAddr(ConfigurableParameter):
     strip_chars = ' \t\r\n'
     numeric_base = 10
     max_len = 21 # '+' and 20 digits
-    min_len = 1
+    min_len = 0
     example_input = '+49301234567'
     default_source = param_source.ConstantSource
 
     @staticmethod
     def str_to_tuple(addr_str):
-        if addr_str[0] == '+':
+        if addr_str and addr_str[0] == '+':
             digits = addr_str[1:]
             international = True
         else:
@@ -614,7 +614,7 @@ class SmspTpScAddr(ConfigurableParameter):
         international, digits = addr_tuple
         if len(digits) > 20:
             raise ValueError(f'TP-SC-ADDR must not exceed 20 digits: {digits!r}')
-        if not digits.isdecimal():
+        if digits and not digits.isdecimal():
             raise ValueError(f'TP-SC-ADDR must only contain decimal digits: {digits!r}')
 
         return addr_tuple
