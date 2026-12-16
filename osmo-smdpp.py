@@ -888,9 +888,9 @@ class SmDppHttpServer:
         if not self._ecdsa_verify(ss.euicc_cert, cancelSessionResponseOk['euiccCancelSessionSignature'], ecsr_bin):
             raise ApiError('8.1', '6.1', 'eUICC signature is invalid')
 
-        # Verify that the received smdpOid corresponds to the one in SM-DP+ CERT.DPauth.SIG
+        # Verify that the received smdpOid corresponds to the one in SM-DP+ CERT.DPauth.ECDSA
         subj_alt_name = self.dp_auth.get_subject_alt_name()
-        if x509.ObjectIdentifier(ecsr['smdpOid']) != subj_alt_name.oid:
+        if x509.ObjectIdentifier(ecsr['smdpOid']) not in subj_alt_name.get_values_for_type(x509.RegisteredID):
             raise ApiError('8.8', '3.10', 'The provided SM-DP+ OID is invalid.')
 
         if ecsr['transactionId'] != h2b(transactionId):
