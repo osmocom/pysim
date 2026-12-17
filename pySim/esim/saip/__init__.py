@@ -1134,7 +1134,7 @@ class ProfileElementMF(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.MF)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.MF))
         for fname in ['mf', 'ef-iccid', 'ef-dir', 'ef-arr']:
             self.decoded[fname] = []
         # TODO: resize EF.DIR?
@@ -1211,8 +1211,8 @@ class ProfileElementTelecom(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.DF_TELECOM_v2)
+        # provide some reasonable defaults
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_TELECOM_v2))
         for fname in ['df-telecom', 'ef-arr']:
             self.decoded[fname] = []
 
@@ -1224,8 +1224,8 @@ class ProfileElementCD(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.DF_CD)
+        # provide some reasonable defaults
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_CD))
         for fname in ['df-cd']:
             self.decoded[fname] = []
 
@@ -1238,7 +1238,7 @@ class ProfileElementPhonebook(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_PHONEBOOK_ADF_USIM)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_PHONEBOOK_ADF_USIM))
         for fname in ['df-phonebook']:
             self.decoded[fname] = []
 
@@ -1251,7 +1251,7 @@ class ProfileElementGsmAccess(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_GSM_ACCESS_ADF_USIM)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_GSM_ACCESS_ADF_USIM))
         for fname in ['df-gsm-access']:
             self.decoded[fname] = []
 
@@ -1264,7 +1264,7 @@ class ProfileElementDf5GS(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_5GS_v3)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_5GS_v3))
         for fname in ['df-df-5gs']:
             self.decoded[fname] = []
 
@@ -1277,7 +1277,7 @@ class ProfileElementEAP(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_EAP)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_EAP))
         for fname in ['df-eap', 'ef-eapstatus']:
             self.decoded[fname] = []
 
@@ -1290,7 +1290,7 @@ class ProfileElementDfSAIP(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_SAIP)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_SAIP))
         for fname in ['df-df-saip']:
             self.decoded[fname] = []
 
@@ -1303,7 +1303,7 @@ class ProfileElementDfSNPN(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_SNPN)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_SNPN))
         for fname in ['df-df-snpn']:
             self.decoded[fname] = []
 
@@ -1316,7 +1316,7 @@ class ProfileElementDf5GProSe(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults
-        self.decoded['templateID'] = str(oid.DF_5GProSe)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.DF_5GProSe))
         for fname in ['df-df-5g-prose']:
             self.decoded[fname] = []
 
@@ -1661,7 +1661,7 @@ class ProfileElementRFM(ProfileElement):
         ADM1_ACCESS = h2b('02000100')
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['instanceAID'] = inst_aid
         self.decoded['securityDomainAID'] = sd_aid
         self.decoded['tarList'] = tar_list
@@ -1683,7 +1683,7 @@ class ProfileElementUSIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_USIM_by_default_v2))
         for fname in ['adf-usim', 'ef-imsi', 'ef-arr', 'ef-ust', 'ef-spn', 'ef-est', 'ef-acc', 'ef-ecc']:
             self.decoded[fname] = []
@@ -1706,7 +1706,7 @@ class ProfileElementOptUSIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_USIMopt_not_by_default_v2))
 
 class ProfileElementCDMA(ProfileElement):
@@ -1846,7 +1846,7 @@ class ProfileElementISIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_ISIM_by_default))
         for fname in ['adf-isim', 'ef-impi', 'ef-impu', 'ef-domain', 'ef-ist', 'ef-arr']:
             self.decoded[fname] = []
@@ -1863,7 +1863,7 @@ class ProfileElementOptISIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_ISIMopt_not_by_default_v2))
 
 
@@ -1875,7 +1875,7 @@ class ProfileElementCSIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_CSIM_by_default))
         for fname in ['adf-csim', 'ef-arr', 'ef-aop', 'ef-aloc', 'ef-snregi', 'ef-accolc', 'ef-term', 'ef-acp',
                       'ef-prl', 'ef-ruimid', 'ef-csim-st', 'ef-namlock', 'ef-ota', 'ef-sp', 'ef-usgind',
@@ -1894,7 +1894,7 @@ class ProfileElementOptCSIM(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        # provide some reasonable defaults for a MNO-SD
+        # provide some reasonable defaults
         self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_CSIMopt_not_by_default_v2))
 
 
