@@ -782,6 +782,18 @@ class VersionSubstitutionTest(unittest.TestCase):
         aka_v22_32 = make_aka('2.2', b'\x01')
         aka_v22_32._pre_encode()
 
+    def test_template_oid(self):
+        """Test that the best template OID for the saip_version is selected."""
+        cases = [
+            ('2.1', oid.ADF_USIMopt_not_by_default),
+            ('3.1', oid.ADF_USIMopt_not_by_default_v2),
+            ('3.3.1', oid.ADF_USIMopt_not_by_default_v3),
+        ]
+        for version, expected_oid in cases:
+            with self.subTest(version=version):
+                self._create_pes(version)
+                opt_usim = ProfileElementOptUSIM(pe_sequence = self.pes)
+                self.assertEqual(str(expected_oid), opt_usim.decoded['templateID'])
 
 class PeAddTest(unittest.TestCase):
     def test_pe_for_path_mf(self):
