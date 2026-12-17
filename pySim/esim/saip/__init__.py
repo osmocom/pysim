@@ -826,6 +826,21 @@ class FsProfileElement(ProfileElement):
         self.tdef = asn1.types['ProfileElement'].type.name_to_member[self.type]
         self._dirty = True
 
+    def _resolve_template_oid(self, oid: oid.OID) -> oid.OID:
+        """Return the best matching template OID for the current pe_sequence SAIP version,
+        falling back to given oid if no pe_sequence/version is set."""
+        if self.pe_sequence is not None:
+            try:
+                saip_version = self.pe_sequence.saip_version
+                spec_cls = templates.SaipSpecVersion.for_version(saip_version)
+                if spec_cls is not None:
+                    target_tpl = spec_cls.best_template_for_oid(oid)
+                    if target_tpl is not None:
+                        oid = target_tpl.oid
+            except ValueError:
+                pass
+        return oid
+
     def file_template_for_path(self, path: Path, adf: Optional[str] = None) -> Optional[templates.FileTemplate]:
         """Resolve the FileTemplate for given path, if we have any matching.
 
@@ -1669,7 +1684,7 @@ class ProfileElementUSIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_USIM_by_default_v2)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_USIM_by_default_v2))
         for fname in ['adf-usim', 'ef-imsi', 'ef-arr', 'ef-ust', 'ef-spn', 'ef-est', 'ef-acc', 'ef-ecc']:
             self.decoded[fname] = []
 
@@ -1692,7 +1707,7 @@ class ProfileElementOptUSIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_USIMopt_not_by_default_v3)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_USIMopt_not_by_default_v2))
 
 class ProfileElementCDMA(ProfileElement):
     """Class representing the ProfileElement for the CDMA parameters (PE-CDMAParameter)."""
@@ -1711,7 +1726,7 @@ class ProfileElementIoT(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        self.decoded['templateID'] = str(oid.IoT_by_default)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.IoT_by_default))
         for fname in ['mf', 'ef-iccid', 'ef-dir', 'adf-usim', 'ef-imsi', 'ef-ust', 'ef-acc', 'ef-ecc']:
             self.decoded[fname] = []
 
@@ -1763,7 +1778,7 @@ class ProfileElementOptIoT(FsProfileElement):
         super().__init__(decoded, **kwargs)
         if decoded:
             return
-        self.decoded['templateID'] = str(oid.IoTopt_not_by_default)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.IoTopt_not_by_default))
 
     @staticmethod
     def _relative_path(template: templates.ProfileTemplate, ft: templates.FileTemplate) -> Path:
@@ -1832,7 +1847,7 @@ class ProfileElementISIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_ISIM_by_default)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_ISIM_by_default))
         for fname in ['adf-isim', 'ef-impi', 'ef-impu', 'ef-domain', 'ef-ist', 'ef-arr']:
             self.decoded[fname] = []
 
@@ -1849,7 +1864,7 @@ class ProfileElementOptISIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_ISIMopt_not_by_default_v2)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_ISIMopt_not_by_default_v2))
 
 
 class ProfileElementCSIM(FsProfileElement):
@@ -1861,7 +1876,7 @@ class ProfileElementCSIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_CSIM_by_default)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_CSIM_by_default))
         for fname in ['adf-csim', 'ef-arr', 'ef-aop', 'ef-aloc', 'ef-snregi', 'ef-accolc', 'ef-term', 'ef-acp',
                       'ef-prl', 'ef-ruimid', 'ef-csim-st', 'ef-namlock', 'ef-ota', 'ef-sp', 'ef-usgind',
                       'ef-max-prl', 'ef-spcs', 'ef-home-tag', 'ef-group-tag', 'ef-specific-tag', 'ef-call-prompt']:
@@ -1880,7 +1895,7 @@ class ProfileElementOptCSIM(FsProfileElement):
         if decoded:
             return
         # provide some reasonable defaults for a MNO-SD
-        self.decoded['templateID'] = str(oid.ADF_CSIMopt_not_by_default_v2)
+        self.decoded['templateID'] = str(self._resolve_template_oid(oid.ADF_CSIMopt_not_by_default_v2))
 
 
 class ProfileElementAKA(ProfileElement):
