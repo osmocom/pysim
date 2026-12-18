@@ -37,6 +37,7 @@ from pySim.ts_102_221 import FileDescriptor
 from pySim.filesystem import CardADF, Path
 from pySim.ts_31_102 import ADF_USIM, EF_UST, EF_SUCI_Calc_Info
 from pySim.ts_31_103 import ADF_ISIM
+from pySim.ts_102_226 import UiccToolkitApplicationSpecificParametersField
 from pySim.esim import compile_asn1_subdir
 from pySim.esim.saip import templates
 from pySim.esim.saip import oid
@@ -1420,11 +1421,25 @@ class ProfileElementSD(ProfileElement):
     class C9(BER_TLV_IE, tag=0xC9, nested=UiccSdInstallParams):
         pass
 
-    def __init__(self, decoded: Optional[dict] = None, **kwargs):
+    def __init__(self, decoded: Optional[dict] = None,
+                 tar_list: Optional[List[bytes]] = None,
+                 msl: Optional[int] = 0x12, **kwargs):
         super().__init__(decoded, **kwargs)
         if decoded:
             self._post_decode()
             return
+        if tar_list is None:
+            tar_list = [h2b('B20100')]
+        for tar in tar_list:
+            if len(tar) != 3:
+                raise ValueError('TAR %s must be 3 bytes long' % b2h(tar))
+        if msl is not None and (msl < 0 or msl > 0xff):
+            raise ValueError('MSL must be uint8')
+        msl_val = {'msl_data': bytes([msl])} if msl is not None else None
+        utasp = UiccToolkitApplicationSpecificParametersField.build({
+            'msl': msl_val,
+            'tar_list': tar_list,
+        })
         # provide some reasonable defaults for a MNO-SD
         self.decoded['instance'] = {
                 'applicationLoadPackageAID': h2b('A0000001515350'),
@@ -1436,8 +1451,7 @@ class ProfileElementSD(ProfileElement):
                 'applicationSpecificParametersC9': h2b('8201f09301f08701f0'), # we assume user uses add_scp()
                 # Optional: systemSpecificParameters
                 'applicationParameters': {
-                        # TAR: B20100, MSL: 12
-                        'uiccToolkitApplicationSpecificParametersField': h2b('0100000100000002011203B2010000'),
+                        'uiccToolkitApplicationSpecificParametersField': utasp,
                     },
                 # Optional: processData
                 # Optional: controlReferenceTemplate
@@ -1509,17 +1523,17 @@ class ProfileElementSD(ProfileElement):
 
 class ProfileElementSSD(ProfileElementSD):
     """Class representing a securityDomain ProfileElement for a SSD."""
-    def __init__(self, decoded: Optional[dict] = None, **kwargs):
-        super().__init__(decoded, **kwargs)
+    def __init__(self, decoded: Optional[dict] = None,
+                 tar_list: Optional[List[bytes]] = None,
+                 msl: Optional[int] = 0x12, **kwargs):
+        if tar_list is None:
+            tar_list = [h2b('6C7565')]
+        super().__init__(decoded, tar_list=tar_list, msl=msl, **kwargs)
         if decoded:
             return
         # defaults [overriding ProfileElementSD) taken from SAIP v2.3.1 Section 11.2.12
         self.decoded['instance']['instanceAID'] = h2b('A00000055910100102736456616C7565')
         self.decoded['instance']['applicationPrivileges'] = h2b('808000')
-        self.decoded['instance']['applicationParameters'] = {
-                # TAR: 6C7565, MSL: 12
-                'uiccToolkitApplicationSpecificParametersField': h2b('01000001000000020112036C756500'),
-            }
 
 class ProfileElementApplication(ProfileElement):
     """Class representing an application ProfileElement."""

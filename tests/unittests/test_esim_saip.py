@@ -892,6 +892,25 @@ class NonMatchTest(unittest.TestCase):
         self.assertEqual(nm_list, [NonMatch(a=0, b=0, size=24)])
 
 
+class ProfileElementSDTest(unittest.TestCase):
+    @staticmethod
+    def _get_utasp(pe: ProfileElementSD) -> bytes:
+        return pe.decoded['instance']['applicationParameters']['uiccToolkitApplicationSpecificParametersField']
+
+    def test_utasp_default(self):
+        pe = ProfileElementSD()
+        self.assertEqual(self._get_utasp(pe), h2b('0100000100000002011203B2010000'))
+        pe = ProfileElementSSD()
+        self.assertEqual(self._get_utasp(pe), h2b('01000001000000020112036C756500'))
+
+    def test_utasp_none(self):
+        pe = ProfileElementSD(tar_list=[], msl=None)
+        self.assertEqual(self._get_utasp(pe), h2b('01000001000000000000'))
+
+    def test_utasp_multi(self):
+        pe = ProfileElementSD(tar_list=[h2b('112233'), h2b('445566')], msl=0x16)
+        self.assertEqual(self._get_utasp(pe), h2b('010000010000000201160611223344556600'))
+
 
 
 if __name__ == "__main__":
