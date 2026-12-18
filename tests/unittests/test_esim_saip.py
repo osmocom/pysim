@@ -794,6 +794,9 @@ class VersionSubstitutionTest(unittest.TestCase):
                 self._create_pes(version)
                 opt_usim = ProfileElementOptUSIM(pe_sequence = self.pes)
                 self.assertEqual(str(expected_oid), opt_usim.decoded['templateID'])
+        with self.subTest(version='default'):
+            opt_usim = ProfileElementOptUSIM()
+            self.assertEqual(str(oid.ADF_USIMopt_not_by_default_v2), opt_usim.decoded['templateID'])
 
 class PeAddTest(unittest.TestCase):
     def test_pe_for_path_mf(self):
