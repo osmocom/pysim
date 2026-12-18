@@ -44,7 +44,7 @@ class ApiParam(abc.ABC):
         """[Validate and] Encode the given value."""
         cls.verify_decoded(data)
         encoded = cls._encode(data)
-        cls.verify_decoded(encoded)
+        cls.verify_encoded(encoded)
         return encoded
 
     @classmethod
