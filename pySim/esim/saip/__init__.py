@@ -41,7 +41,7 @@ from pySim.ts_102_226 import UiccToolkitApplicationSpecificParametersField
 from pySim.esim import compile_asn1_subdir
 from pySim.esim.saip import templates
 from pySim.esim.saip import oid
-from pySim.global_platform import KeyType, KeyUsageQualifier
+from pySim.global_platform import KeyType, KeyUsageQualifier, Privileges
 from pySim.global_platform.uicc import UiccSdInstallParams
 from pprint import pprint as pp
 
@@ -1467,6 +1467,7 @@ class ProfileElementSD(ProfileElement):
         self.usip.from_bytes(self.decoded['instance']['applicationSpecificParametersC9'])
         # keyList is OPTIONAL (SIZE (1..MAX)): an SD without keys omits it
         self.keys = [SecurityDomainKey.from_saip_dict(x) for x in self.decoded.get('keyList', [])]
+        self.privileges = parse_construct(Privileges._construct, self.decoded['instance']['applicationPrivileges'])
 
     def _pre_encode(self):
         # New parameters "openPersoData" and "catTpParameters" have been defined for Security
@@ -1483,6 +1484,7 @@ class ProfileElementSD(ProfileElement):
         else:
             self.decoded.pop('keyList', None)
         self.decoded['instance']['applicationSpecificParametersC9'] = self.usip.to_bytes()
+        self.decoded['instance']['applicationPrivileges'] = build_construct(Privileges._construct, self.privileges)
 
     def has_scp(self, scp: int) -> bool:
         """Determine if SD Installation parameters already specify given SCP."""
@@ -1521,6 +1523,17 @@ class ProfileElementSD(ProfileElement):
         self.keys.remove(key)
         self._pre_encode()
 
+    def get_privilege(self, priv_name: str) -> bool:
+        """Check if a specific privilege flag is set."""
+        return bool(self.privileges.get(priv_name, False))
+
+    def set_privilege(self, priv_name: str, enabled: bool = True):
+        """Set or unset a privilege flag and update the decoded structure."""
+        if priv_name not in self.privileges:
+            raise ValueError(f"Unknown privilege '{priv_name}'")
+        self.privileges[priv_name] = enabled
+        self._pre_encode()
+
 class ProfileElementSSD(ProfileElementSD):
     """Class representing a securityDomain ProfileElement for a SSD."""
     def __init__(self, decoded: Optional[dict] = None,
@@ -1534,6 +1547,7 @@ class ProfileElementSSD(ProfileElementSD):
         # defaults [overriding ProfileElementSD) taken from SAIP v2.3.1 Section 11.2.12
         self.decoded['instance']['instanceAID'] = h2b('A00000055910100102736456616C7565')
         self.decoded['instance']['applicationPrivileges'] = h2b('808000')
+        self._post_decode()
 
 class ProfileElementApplication(ProfileElement):
     """Class representing an application ProfileElement."""

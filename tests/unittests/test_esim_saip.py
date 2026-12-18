@@ -911,6 +911,30 @@ class ProfileElementSDTest(unittest.TestCase):
         pe = ProfileElementSD(tar_list=[h2b('112233'), h2b('445566')], msl=0x16)
         self.assertEqual(self._get_utasp(pe), h2b('010000010000000201160611223344556600'))
 
+    def test_privileges_default(self):
+        pe = ProfileElementSD()
+        self.assertEqual(pe.decoded['instance']['applicationPrivileges'], h2b('82FC80'))
+        pe = ProfileElementSSD()
+        self.assertEqual(pe.decoded['instance']['applicationPrivileges'], h2b('808000'))
+
+    def test_privileges_transcode(self):
+        pe = ProfileElementSD()
+        privi = h2b('555550')
+        pe.decoded['instance']['applicationPrivileges'] = privi
+        pe._post_decode()
+        pe.decoded['instance']['applicationPrivileges'] = None
+        pe._pre_encode()
+        self.assertEqual(pe.decoded['instance']['applicationPrivileges'], privi)
+
+    def test_privileges_single_octet(self):
+        pe = ProfileElementSD()
+        privi = h2b('808000')
+        pe.decoded['instance']['applicationPrivileges'] = privi
+        pe._post_decode()
+        self.assertEqual(pe.get_privilege('trusted_path'), True)
+        pe.set_privilege('trusted_path', False)
+        self.assertEqual(pe.decoded['instance']['applicationPrivileges'], privi[:1])
+
 
 
 if __name__ == "__main__":
