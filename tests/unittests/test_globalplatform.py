@@ -438,6 +438,10 @@ class SCP03_KCV_Test(unittest.TestCase):
         self.assertEqual(compute_kcv('aes', KEYSET_AES128.mac), h2b('013808'))
         self.assertEqual(compute_kcv('aes', KEYSET_AES128.dek), h2b('840DE5'))
 
+    def test_kcv_functions(self):
+        self.assertEqual(compute_kcv_aes(KEYSET_AES128.enc), h2b('C35280'))
+        self.assertEqual(compute_kcv_des(h2b('404142434445464748494a4b4c4d4e4f')), h2b('8BAF47'))
+
 
 class PutKey_PSK_Test(unittest.TestCase):
     """Tests for the PUT KEY command data field encoding, in particular the PSK TLS ('85') key data

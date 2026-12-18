@@ -1297,7 +1297,7 @@ def compute_kcv_des(key:bytes) -> bytes:
     # result.
     plaintext = b'\x00' * 8
     cipher = DES3.new(key, DES.MODE_ECB)
-    return cipher.encrypt(plaintext)
+    return cipher.encrypt(plaintext)[:3]
 
 def compute_kcv_aes(key:bytes) -> bytes:
     # GP Card Spec B.6: For a AES key, the key check value is computed by encrypting 16 bytes, each with
@@ -1305,12 +1305,12 @@ def compute_kcv_aes(key:bytes) -> bytes:
     # result.
     plaintext = b'\x01' * 16
     cipher = AES.new(key, AES.MODE_ECB)
-    return cipher.encrypt(plaintext)
+    return cipher.encrypt(plaintext)[:3]
 
 def compute_kcv_psk(key:bytes) -> bytes:
     # GP Amendment B v1.2, 3.9.1 / Table 3-13
     # KCV of a PSK TLS key is the 3 highest-order bytes of the SHA-1 digest of the clear key value.
-    return hashlib.sha1(key).digest()
+    return hashlib.sha1(key).digest()[:3]
 
 # dict is keyed by the string name of the KeyType enum above in this file
 KCV_CALCULATOR = {
@@ -1325,4 +1325,4 @@ def compute_kcv(key_type: str, key: bytes) -> Optional[bytes]:
     if not kcv_calculator:
         return None
     else:
-        return kcv_calculator(key)[:3]
+        return kcv_calculator(key)
