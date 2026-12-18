@@ -2690,7 +2690,7 @@ class ProfileElementSequence:
             return
         aid = adf_files[0].df_name
         if not aid:
-            raise ValueError("ADF %s does not have an AID." (adf_files[0].name))
+            raise ValueError("ADF %s does not have an AID." % (adf_files[0].name))
         print("jolly", aid)
         # Get MF.
         mf = self.get_pe_for_type('mf')
