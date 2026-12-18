@@ -816,7 +816,7 @@ class SmDppHttpServer:
         if pendingNotification[0] == 'profileInstallationResult':
             profileInstallRes = pendingNotification[1]
             pird = profileInstallRes['profileInstallationResultData']
-            transactionId = b2h(pird['transactionId'])
+            transactionId = b2h(pird['transactionId']).upper()
             ss = self.rss.get(transactionId, None)
             if ss is None:
                 logger.warning(f"Unable to find session for transactionId: {transactionId}")
