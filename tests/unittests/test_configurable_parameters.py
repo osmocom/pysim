@@ -700,12 +700,12 @@ class ConfigurableParameterTest(unittest.TestCase):
                         param.input_value = t.val
                         param.validate()
                     except ValueError as e:
-                        raise ValueError(f'{" ".join(testlog)}: {e}') from e
+                        raise ValueError(f'{"\n ".join(testlog)}:\n {e}') from e
 
                     clean_val = param.value
                     testlog.append(f'clean_val={valtypestr(clean_val)}')
                     if t.expect_clean_val is not None and t.expect_clean_val != clean_val:
-                        raise ValueError(f'{" ".join(testlog)}: expected'
+                        raise ValueError(f'{"\n ".join(testlog)}: \n expected'
                                          f' expect_clean_val={valtypestr(t.expect_clean_val)}')
 
                     # on my laptop, deepcopy is about 30% slower than decoding the DER from scratch:
@@ -725,7 +725,7 @@ class ConfigurableParameterTest(unittest.TestCase):
                     try:
                         param.apply(pes)
                     except ValueError as e:
-                        raise ValueError(f'{" ".join(testlog)} apply_val(clean_val): {e}') from e
+                        raise ValueError(f'{"\n ".join(testlog)}\n apply_val(clean_val): {e}') from e
 
                     changed_der = pes.to_der()
 
@@ -746,13 +746,13 @@ class ConfigurableParameterTest(unittest.TestCase):
                     testlog.append(f'read_back_val={valtypestr(read_back_val)}')
 
                     if isinstance(read_back_val, dict) and not t.param_cls.get_name() in read_back_val.keys():
-                        raise ValueError(f'{" ".join(testlog)}: expected to find name {t.param_cls.get_name()!r} in read_back_val')
+                        raise ValueError(f'{"\n ".join(testlog)}: \n expected to find name {t.param_cls.get_name()!r} in read_back_val')
 
                     expect_val = t.expect_val
                     if not isinstance(expect_val, dict):
                         expect_val = { t.param_cls.get_name(): expect_val }
                     if read_back_val != expect_val:
-                        raise ValueError(f'{" ".join(testlog)}: expected {expect_val=!r}:{type(t.expect_val).__name__}')
+                        raise ValueError(f'{"\n ".join(testlog)}: \n expected {expect_val=!r}:{type(t.expect_val).__name__}')
 
                     output = "\nok: " + "\n  ".join(testlog)
                     outputs.append(output)
