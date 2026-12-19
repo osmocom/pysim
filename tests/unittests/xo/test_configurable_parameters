@@ -414,6 +414,56 @@ ok: SAIP2.1_gfmsuci.der PnnActive(val='inactive':str)
   previous value: ['inactive']
   read_back_val={'PNN-active': 'inactive'}:{str}
 
+skip: SAIP2.1_gfmsuci.der Opl(val='{ "lai": { "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='[{ "lai": { "mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }, { "lai": { "mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 2 }]':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='1 262-01':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='1 362-01\n2 901-70':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='1 362-01 10 20\n2 901-70 0 fffe':str)
+  clean_val=b'c\xf2\x10\x00\x10\x00 \x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='1 362-0d 10 20\n2 D01-70 0 fffe':str)
+  clean_val=b'c\xf2\xd0\x00\x10\x00 \x01\r\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='':str)
+  clean_val=b'':bytes
+  previous value: []
+  skipping, param not in template.
+
+skip: SAIP2.1_gfmsuci.der Opl(val='[]':str)
+  clean_val=b'':bytes
+  previous value: []
+  skipping, param not in template.
+
+ok: SAIP2.1_gfmsuci.der OplActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['inactive']
+  read_back_val={'OPL-active': 'active'}:{str}
+
+ok: SAIP2.1_gfmsuci.der OplActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['inactive']
+  read_back_val={'OPL-active': 'inactive'}:{str}
+
 ok: SAIP2.1_gfmsuci.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -1489,6 +1539,56 @@ ok: TS48v5_SAIP2.1A_NoBERTLV.der PnnActive(val='inactive':str)
   previous value: ['active']
   read_back_val={'PNN-active': 'inactive'}:{str}
 
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='{ "lai": { "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='[{ "lai": { "mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }, { "lai": { "mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 2 }]':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='1 262-01':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='1 362-01\n2 901-70':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='1 362-01 10 20\n2 901-70 0 fffe':str)
+  clean_val=b'c\xf2\x10\x00\x10\x00 \x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='1 362-0d 10 20\n2 D01-70 0 fffe':str)
+  clean_val=b'c\xf2\xd0\x00\x10\x00 \x01\r\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-0d", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "d01-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der Opl(val='[]':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[]'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der OplActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'OPL-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.1A_NoBERTLV.der OplActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'OPL-active': 'inactive'}:{str}
+
 ok: TS48v5_SAIP2.1A_NoBERTLV.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes
   previous value: []
@@ -2563,6 +2663,56 @@ ok: TS48v5_SAIP2.3_BERTLV_SUCI.der PnnActive(val='inactive':str)
   clean_val=False:bool
   previous value: ['active']
   read_back_val={'PNN-active': 'inactive'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='{ "lai": { "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='[{ "lai": { "mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }, { "lai": { "mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 2 }]':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='1 262-01':str)
+  clean_val=b'b\xf2\x10\x00\x00\xff\xfe\x01':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='1 362-01\n2 901-70':str)
+  clean_val=b'c\xf2\x10\x00\x00\xff\xfe\x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='1 362-01 10 20\n2 901-70 0 fffe':str)
+  clean_val=b'c\xf2\x10\x00\x10\x00 \x01\t\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='1 362-0d 10 20\n2 D01-70 0 fffe':str)
+  clean_val=b'c\xf2\xd0\x00\x10\x00 \x01\r\xf1\x07\x00\x00\xff\xfe\x02':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[{"lai": {"mcc_mnc": "362-0d", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1}, {"lai": {"mcc_mnc": "d01-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der Opl(val='[]':str)
+  clean_val=b'':bytes
+  previous value: ['[]']
+  read_back_val={'OPL': '[]'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der OplActive(val='active':str)
+  clean_val=True:bool
+  previous value: ['active']
+  read_back_val={'OPL-active': 'active'}:{str}
+
+ok: TS48v5_SAIP2.3_BERTLV_SUCI.der OplActive(val='inactive':str)
+  clean_val=False:bool
+  previous value: ['active']
+  read_back_val={'OPL-active': 'inactive'}:{str}
 
 ok: TS48v5_SAIP2.3_BERTLV_SUCI.der SdKeyScp02Kvn20AesDek(val='01020304050607080910111213141516':str)
   clean_val=b'\x01\x02\x03\x04\x05\x06\x07\x08\t\x10\x11\x12\x13\x14\x15\x16':bytes

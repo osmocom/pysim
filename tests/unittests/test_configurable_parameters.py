@@ -501,6 +501,82 @@ class ConfigurableParameterTest(unittest.TestCase):
             Paramtest(param_cls=p13n.PnnActive, val='inactive',
                       expect_clean_val=False,
                       expect_val={'PNN-active': 'inactive'}),
+
+            Paramtest(param_cls=p13n.Opl, val= '{ "lai": { "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 }',
+                      expect_clean_val=h2b('62f2100000fffe01'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'},
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+               val='[{ "lai": { "mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 1 },'
+                   ' { "lai": { "mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe" }, "pnn_record_id": 2 }]',
+                      expect_clean_val=h2b('63f2100000fffe01'
+                                           '09f1070000fffe02'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1},'
+                                         ' {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]',
+                                 },
+                     ),
+
+            Paramtest(param_cls=p13n.Opl, val= "1 262-01",
+                      expect_clean_val=h2b('62f2100000fffe01'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1}]'},
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val="1 362-01\n2 901-70",
+                      expect_clean_val=h2b('63f2100000fffe01'
+                                           '09f1070000fffe02'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1},'
+                                         ' {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]',
+                                 },
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val="1 362-01 10 20\n2 901-70 0 fffe",
+                      expect_clean_val=h2b('63f2100010002001'
+                                           '09f1070000fffe02'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1},'
+                                         ' {"lai": {"mcc_mnc": "901-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]',
+                                 },
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val="1 362-0d 10 20\n2 D01-70 0 fffe",
+                      expect_clean_val=h2b('63f2d00010002001'
+                                           '0df1070000fffe02'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "362-0d", "lac_min": "0010", "lac_max": "0020"}, "pnn_record_id": 1},'
+                                         ' {"lai": {"mcc_mnc": "d01-70", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 2}]',
+                                 },
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val='63F210\t0000\tFFFE\t01\n09F107\t2000\t3FFF\t17\n',
+                      expect_clean_val=h2b('63f2100000fffe01'
+                                           '09f10720003fff17'),
+                      expect_val={'OPL': '[{"lai": {"mcc_mnc": "362-01", "lac_min": "0000", "lac_max": "fffe"}, "pnn_record_id": 1},'
+                                         ' {"lai": {"mcc_mnc": "901-70", "lac_min": "2000", "lac_max": "3fff"}, "pnn_record_id": 23}]',
+                                 },
+                     ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val="",
+                      expect_clean_val=None,
+                      expect_val={ 'OPL': '[]'},
+                        ),
+
+            Paramtest(param_cls=p13n.Opl,
+                      val="[]",
+                      expect_clean_val=None,
+                      expect_val={
+                        'OPL': '[]'},
+                        ),
+
+            Paramtest(param_cls=p13n.OplActive, val='active',
+                      expect_clean_val=True,
+                      expect_val={'OPL-active': 'active'}),
+            Paramtest(param_cls=p13n.OplActive, val='inactive',
+                      expect_clean_val=False,
+                      expect_val={'OPL-active': 'inactive'}),
         ])
 
         Paramtest.iff_present_default = False

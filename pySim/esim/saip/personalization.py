@@ -28,7 +28,7 @@ from osmocom.utils import hexstr, rpad, h2b, b2h, is_hex
 from osmocom.construct import PlmnAdapter, Bytes
 from pySim.utils import enc_iccid, dec_iccid, enc_imsi, dec_imsi, sanitize_iccid
 from pySim.ts_31_102 import EF_AD, EF_UST, EF_Routing_Indicator, EF_SUCI_Calc_Info
-from pySim.ts_31_102 import EF_EHPLMNPI, EF_PNN
+from pySim.ts_31_102 import EF_EHPLMNPI, EF_PNN, EF_OPL
 from pySim.ts_51_011 import EF_SMSP
 from pySim.esim.saip import param_source
 from pySim.esim.saip import ProfileElement, ProfileElementSD, ProfileElementSequence
@@ -46,6 +46,12 @@ def bertlv_check_integrity(content: bytes):
 
 def unrpad(s: hexstr, c='f') -> hexstr:
     return hexstr(s.rstrip(c))
+
+def chunks(lst, n):
+    """Yield successive n-sized chunks from lst."""
+    for i in range(0, len(lst), n):
+        yield lst[i:i + n]
+
 
 def remove_unwanted_tuples_from_list(l: List[Tuple], unwanted_keys: List[str]) -> List[Tuple]:
     """In a list of tuples, remove all tuples whose first part equals 'unwanted_key'."""
@@ -1752,8 +1758,273 @@ class Pnn(ConfigurableParameter):
             yield { cls.name: json.dumps(pnn) }
 
 class PnnActive(EfUstServiceParam):
-    """EF-UST service nr 45: PLMN Network Name."""
+    """EF-UST service nr 45: PNN, PLMN Network Name."""
     service_idx = 45
     name = 'PNN-active'
+    value_map = { 'inactive': False, 'active': True }
+    example_input = 'active'
+
+class Opl(ConfigurableParameter):
+    """OPL: Operator PLMN List. A list of PLMN+LAC with an index to look up in the PNN file, starting with index 1, as
+    in section 10.3.42 of 3GPP TS 51.011.
+
+    These input values are accepted:
+
+    - hexadecimal string of binary encoded OPL starting with the first MCC+MNC BCD value.
+      The length must be a multiple of 8 octets.
+    - json dict of the form { "pnn_record_id": 1, "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" }
+    - json dict of the form
+      { "lai": { "pnn_record_id": 1, "mcc_mnc": "262-01", "lac_min": "0000", "lac_max": "fffe" } }
+    - json list of any of above dict forms: [ { ... }, { ... } ]
+    - a string like "1 262-01 0 fffe" with PNN index, PLMN and optional start- and end-LAC, one entry per line.
+    """
+    name = 'OPL'
+    default_source = param_source.ConstantSource
+    allow_types = (str, list, dict, bytes, bytearray)
+    example_input = "1 001-01 0000 fffe\n2 002-02"
+
+    LAI_NAME = "lai"
+    PLMN_NAME = "mcc_mnc"
+    LAC_MIN_NAME = "lac_min"
+    LAC_MAX_NAME = "lac_max"
+    PNN_IDX_NAME = "pnn_record_id"
+
+    @classmethod
+    def get_typical_input_len(cls):
+        return 240
+
+    @staticmethod
+    def parse_val(val) -> bytes|list:
+        """Take various input forms and return either as [] tuples or encoded bytes."""
+        if not val:
+            return []
+
+        if isinstance(val, bytearray):
+            return bytes(val)
+
+        if isinstance(val, bytes):
+            return val
+
+        def normalize_lac(val):
+            if isinstance(val, (bytes, bytearray)):
+                assert len(val) == 2
+                return val
+            if isinstance(val, str):
+                val = int(val, 16)
+            if isinstance(val, int):
+                if val < 0 or val > 0xfffe:
+                    raise ValueError(f"LAC must be in the range 0..0xfffe, not 0x{val:04x}")
+                return h2b(f"{val:04x}")
+            raise ValueError(f"OPL: invalid LAC value: {val!r}")
+
+        if isinstance(val, str):
+            val = val.strip()
+
+            # attempt decoding as hexstring, multiple of 8 octets long
+            try:
+                # strip newlines and tabs
+                nospaces = ''.join(c for c in val if not c.isspace())
+                encoded = h2b(nospaces)
+                l = len(encoded)
+                if not l:
+                    return []
+                if l % 8 != 0:
+                    raise ValueError("continue below")
+                return encoded
+            except (ValueError, TypeError):
+                pass
+
+            # attempt decoding from JSON
+            opl_tuples = None
+
+            if val.startswith('{') or val.startswith('['):
+                # parse from json dict or list
+                l = None
+                try:
+                    l = json.loads(val)
+                except json.decoder.JSONDecodeError as e:
+                    raise ValueError(f"Cannot parse OPL: {e}") from e
+
+                if not l:
+                    # set to empty
+                    return []
+
+                # bring into the form
+                # [{ "lai": { "mcc_mnc": "262-01", "lac_min": h2b("0000"), "lac_max": h2b("fffe") }, "pnn_record_id": 1 }]
+                if isinstance(l, dict):
+                    l = [l]
+                if not isinstance(l, list):
+                    raise ValueError(f"Expected a list, not {type(l)}")
+                l2 = []
+                for d in l:
+                    if not isinstance(d, dict):
+                        raise ValueError(f"Expected dict entries, not {type(d)}");
+
+                    plmn = None
+                    lac_min = None
+                    lac_max = None
+                    pnn_idx = None
+
+                    if Opl.LAI_NAME in d:
+                        # the nested format
+                        lai = d.pop(Opl.LAI_NAME)
+                        plmn = lai.pop(Opl.PLMN_NAME)
+                        lac_min = lai.pop(Opl.LAC_MIN_NAME, 0)
+                        lac_max = lai.pop(Opl.LAC_MAX_NAME, 0xfffe)
+                        pnn_idx = d.pop(Opl.PNN_IDX_NAME)
+                        # lai should now be empty, because we popped all the allowed keys.
+                        d.update(lai)
+                    else:
+                        # flat format
+                        plmn = d.pop(Opl.PLMN_NAME)
+                        lac_min = d.pop(Opl.LAC_MIN_NAME, 0)
+                        lac_max = d.pop(Opl.LAC_MAX_NAME, 0xfffe)
+                        pnn_idx = d.pop(Opl.PNN_IDX_NAME)
+
+                    # d should now be empty, because we popped all the allowed keys.
+                    if d:
+                        raise ValueError(f"Cannot parse OPL: unknown value: {d!r}")
+
+                    lac_min = normalize_lac(lac_min)
+                    lac_max = normalize_lac(lac_max)
+                    pnn_idx = int(pnn_idx)
+
+                    if any(x is None for x in (plmn, lac_min, lac_max, pnn_idx)):
+                        raise ValueError("Cannot parse OPL: there is a problem in one of"
+                                         f" {plmn=!r} {lac_min=!r} {lac_max=!r} {pnn_idx=!r}")
+
+                    l2.append({
+                        Opl.LAI_NAME: {
+                            Opl.PLMN_NAME: plmn,
+                            Opl.LAC_MIN_NAME: lac_min,
+                            Opl.LAC_MAX_NAME: lac_max,
+                        },
+                        Opl.PNN_IDX_NAME: pnn_idx,
+                        })
+
+
+                return l2
+
+            if val and (val[0].isdigit() or val[0] in 'dD'):
+                l = []
+                for line in val.splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    parts = line.split()
+                    if (len(parts) not in (2, 4)
+                        or not all(all(c in '0123456789abcdefABCDEF-' for c in part) for part in parts)):
+                        raise ValueError("OPL: input format not understood. Invalid character or malformed structure:"
+                                         f" {line!r}.")
+
+                    pnn_idx, plmn = parts[:2]
+                    lac_min = 0
+                    lac_max = 0xfffe
+                    if len(parts) > 2:
+                        lac_min, lac_max = parts[2:]
+
+                    try:
+                        pnn_idx = int(pnn_idx)
+                    except ValueError as e:
+                        raise ValueError(f"OPL: PNN index must be an integer: {pnn_idx!r}") from e
+
+                    lac_min = normalize_lac(lac_min)
+                    lac_max = normalize_lac(lac_max)
+
+                    l.append({
+                        Opl.LAI_NAME: {
+                            Opl.PLMN_NAME: plmn,
+                            Opl.LAC_MIN_NAME: lac_min,
+                            Opl.LAC_MAX_NAME: lac_max,
+                        },
+                        Opl.PNN_IDX_NAME: pnn_idx,
+                        })
+                return l
+
+            raise ValueError(f"Cannot parse OPL, unknown format: {val!r}")
+
+    @classmethod
+    def validate_val(cls, val):
+        val = super().validate_val(val)
+        val = cls.parse_val(val)
+
+        opl_encoded = None
+        if isinstance(val, dict):
+            val = [val]
+
+        if isinstance(val, list):
+            ef = EF_OPL()
+            opl_encoded = []
+            for opl_tuples in val:
+                opl_encoded.append(ef.encode_record_bin(opl_tuples, 1))
+            opl_encoded = b''.join(opl_encoded)
+
+        elif isinstance(val, (bytes, bytearray)):
+            opl_encoded = val
+
+        assert isinstance(opl_encoded, (bytes, bytearray))
+
+        return opl_encoded
+
+    @classmethod
+    def apply_val(cls, pes: ProfileElementSequence, val):
+        opl_encoded = val
+        if isinstance(opl_encoded, bytearray):
+            opl_encoded = bytes(opl_encoded)
+        if not isinstance(opl_encoded, bytes):
+            raise ValueError("Invalid value for Opl.apply_val() -- always pass a return value of .validate_val():"
+                             f" {opl_encoded!r}")
+
+        for pe in pes.get_pes_for_type("opt-usim"):
+            f = pe.files.get("ef-opl", None)
+            if not f:
+                continue
+            f.body = opl_encoded
+            pe.file2pe(f)
+
+    @staticmethod
+    def normalize_dict(d:dict):
+        """Normalize the dict so it can be json encoded:
+           convert bytes to hex strings."""
+        if not d:
+            return {}
+
+        for k, v in d.items():
+            if isinstance(v, dict):
+                d[k] = Opl.normalize_dict(v)
+            elif isinstance(v, (bytes, bytearray)):
+                d[k] = b2h(v)
+
+        return d
+
+    @classmethod
+    def decode_val(cls, val: bytes):
+        """decode a value as returned by cls.validate_val() to a dict."""
+        assert isinstance(val, (bytes, bytearray))
+        ef = EF_OPL()
+        records = len(val) // 8
+        l = []
+        ff = b'\xff' * 8
+        for chunk in chunks(val, 8):
+            if chunk == ff:
+                continue
+            opl = ef.decode_record_bin(chunk, 1)
+            opl = Opl.normalize_dict(opl)
+            l.append(opl)
+        return l
+
+    @classmethod
+    def get_values_from_pes(cls, pes: ProfileElementSequence):
+        for pe in pes.get_pes_for_type("opt-usim"):
+            f = pe.files.get("ef-opl", None)
+            if not f:
+                continue
+            l = cls.decode_val(f.body)
+            yield { cls.name: json.dumps(l) }
+
+class OplActive(EfUstServiceParam):
+    """EF-UST service nr 46: OPL, Operator PLMN List."""
+    service_idx = 46
+    name = 'OPL-active'
     value_map = { 'inactive': False, 'active': True }
     example_input = 'active'
