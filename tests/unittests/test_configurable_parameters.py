@@ -668,6 +668,10 @@ class ConfigurableParameterTest(unittest.TestCase):
                     expect_val = '11020304050607080910111213141516'
                     param_tests.append(Paramtest(param_cls=sdkey_cls, val=val, expect_clean_val=expect_clean_val, expect_val=expect_val))
 
+        #Paramtest.iff_present_default = True
+        #param_tests = [
+        #  ]
+
         outputs = []
 
         for upp_fname in upp_fnames:
