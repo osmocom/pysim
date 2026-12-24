@@ -402,10 +402,11 @@ class JsonHttpApiClient():
         req_headers.update(self.api_func.extra_http_req_headers)
 
         # Perform HTTP request
-        logger.debug("HTTP REQ %s - hdr: %s '%s'" % (url, req_headers, encoded))
+        method = self.api_func.http_method
+        logger.debug("HTTP %s %s - hdr: %s '%s'" % (method, url, req_headers, encoded))
         response = self.session.request(self.api_func.http_method, url, data=encoded, headers=req_headers, timeout=timeout)
-        logger.debug("HTTP RSP-STS: [%u] hdr: %s" % (response.status_code, response.headers))
-        logger.debug("HTTP RSP: %s" % (response.content))
+        logger.debug("HTTP %s RSP-STS: [%u] hdr: %s" % (method, response.status_code, response.headers))
+        logger.debug("HTTP %s RSP: %s" % (method, response.content))
 
         # Check HTTP response status code and make sure that the returned HTTP headers look plausible (according to
         # SGP.22, section 6.5.1)
